@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {ArrowDown, ArrowRight, ArrowUp, ArrowLeftRight, CalendarDays, ChartNoAxesColumnIncreasing, Database, Dice5, FlaskConical, House, Layers, MapPin, Moon, Plane, PlaneLanding, PlaneTakeoff, Search as SearchIcon, SlidersHorizontal, Ticket} from 'lucide-react';
 import s from './app.module.css';
 
-type Page = 'home' | 'explore' | 'research';
+type Page = 'home' | 'explore' | 'research' | 'explain';
 type View = 'day' | 'week' | 'month';
 type Query = {origin:string; destination:string; cabin:string; searched:string; departure:string};
 type Option = {airline:string; flight:string|null; duration:number; fare:number; referenceDate:string};
@@ -17,7 +17,7 @@ const modelName = 'Stage 3 · L7 Random Forest';
 const money = (amount:number) => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(amount);
 const shortDate = (value:string) => new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value));
 function addDays(value:string, days:number){const date=new Date(value);date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10);}
-function currentPage():Page {const value=location.hash.slice(1);return value==='research'||value==='explore'?value:'home';}
+function currentPage():Page {const value=location.hash.slice(1);return value==='explain'||value==='research'||value==='explore'?value:'home';}
 function url(path:string, query:Record<string,string>){return '/api/'+path+'?'+new URLSearchParams(query);}
 async function request<T>(path:string, signal?:AbortSignal, method='GET'):Promise<T>{
   const response=await fetch(path,{signal,method});
@@ -80,7 +80,7 @@ function Home({config,query,change,submitted,submit}:{config:Config;query:Query;
         <div className={s.lightPanel}><div className={s.panelHeading}><h2>{submitted.origin} <ArrowRight size={18}/> {submitted.destination}</h2><a href="#explore">Explore fares</a></div><p>{shortDate(submitted.departure)} · {submitted.cabin} · Historical reference options with no booking availability</p>{options.length>1&&<details><summary>View all {options.length} options</summary><OptionList options={options}/></details>}</div>
       </>}
     </section>}
-    <footer className={s.footer}>{modelName}<a href="#research">Research and evaluation</a></footer></div>
+    <footer className={s.footer}>{modelName}<a href="#explain">Explain my fare</a><a href="#research">Research and evaluation</a></footer></div>
   </main>;
 }
 
@@ -185,6 +185,41 @@ function Explore({query,change}:{query:Query;change:(query:Query)=>void}){
   </main>;
 }
 
+function Explanation({query,horizon}:{query:Query;horizon:number}){
+  const original = useResource<Fares>(url('fares',query));
+  const lead = Math.round((Date.parse(query.departure)-Date.parse(query.searched))/86400000);
+  const [days,setDays] = useState(Math.max(1, Math.min(horizon, lead === 1 ? 2 : lead-1)));
+  const [index,setIndex] = useState(0);
+  const comparisonDate = addDays(query.departure,-days);
+  const comparison = useResource<Fares>(days === lead ? null : url('fares',{...query,searched:comparisonDate}));
+  const option = original.data?.options[index];
+  const alternative = days === lead ? option : comparison.data?.options.find(candidate =>
+    candidate.airline === option?.airline && candidate.flight === option?.flight && candidate.duration === option?.duration);
+  const difference = option && alternative ? alternative.fare-option.fare : null;
+  return <main className={s.nightMain}>
+    <div className={s.title}><div><h1>Explain my fare</h1><p>{query.origin} → {query.destination} · {query.cabin} · Departing {query.departure}</p></div></div>
+    <section><h2>How does booking time affect this estimate?</h2>
+      <p>Choose a reference flight and change how many days before departure you check. The model keeps the route, cabin, weekday, airline and duration fixed.</p>
+      {original.error || !original.data ? <Status error={original.error}>Loading fare estimate…</Status> :
+        !option ? <Status>No historical reference option for this search.</Status> : <>
+          <label>Reference flight <select value={index} onChange={event=>setIndex(Number(event.target.value))}>
+            {original.data.options.map((item,i)=><option key={i} value={i}>{item.airline} {item.flight} · {item.duration} h · {money(item.fare)}</option>)}
+          </select></label>
+          <p>Original estimate on {query.searched} ({lead} days ahead): <strong>{money(option.fare)}</strong></p>
+          <label>Compare days before departure <select value={days} onChange={event=>setDays(Number(event.target.value))}>
+            {Array.from({length:horizon},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}
+          </select></label>
+          <div aria-live="polite">{alternative && difference !== null ?
+            <p>Scenario estimate on {comparisonDate}: <strong>{money(alternative.fare)}</strong>. {Math.abs(difference)<0.005?'Same estimated fare.':money(Math.abs(difference))+(difference>0?' higher':' lower')+' than the original estimate.'}</p> :
+            comparison.error || !comparison.data ? <Status error={comparison.error}>Calculating scenario…</Status> :
+            <Status>No matching reference flight for this comparison.</Status>}</div>
+        </>}
+      <p>The figures explain how the historical fare model responds to booking time. Actual future ticket prices may differ.</p>
+      <a href="#home">Edit fare search</a>
+    </section>
+  </main>;
+}
+
 function App(){
   const config=useResource<Config>('/api/config');
   const [page,setPage]=useState(currentPage);
@@ -197,6 +232,7 @@ function App(){
   return <div className={page==='home'?s.day:s.night}><Navigation page={page}/>
     {!config.data||!query||!search?<main className={s.nightMain}><Status error={config.error}>Loading research data…</Status></main>:
       page==='home'?<Home config={config.data} query={query} change={value=>{setDraft(value);setSubmitted(null);}} submitted={submitted} submit={()=>setSubmitted(query)}/>:
+      page==='explain'?<Explanation key={url('fares',search)} query={search} horizon={config.data.horizon}/>:
       page==='research'?<Research config={config.data}/>:<Explore query={search} change={value=>{setDraft(value);setSubmitted(value);}}/>}
   </div>;
 }
