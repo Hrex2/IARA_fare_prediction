@@ -32,10 +32,13 @@ def migrate():
     db_path().parent.mkdir(parents=True, exist_ok=True)
     with closing(connect()) as db:
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version > 1:
+        if version > 2:
             raise ValueError("Unsupported observation schema version")
         if version == 0:
             sql = Path(__file__).with_name("migrations") / "001_observations.sql"
+            db.executescript(sql.read_text(encoding="utf-8-sig"))
+        if version < 2:
+            sql = Path(__file__).with_name("migrations") / "002_watches.sql"
             db.executescript(sql.read_text(encoding="utf-8-sig"))
 
 
@@ -47,17 +50,18 @@ def utc(value):
 
 
 def ingest(case):
+    criteria_spec, search_id = fixture.search(case)
     checked_at, quote = fixture.check(case)
     checked_at = utc(checked_at)
-    validated = validate_quote(quote, fixture.CRITERIA, fixture.SOURCE) if quote else None
+    validated = validate_quote(quote, criteria_spec, fixture.SOURCE) if quote else None
     status, reason = "failed", "Fixture provider unavailable"
-    key = (fixture.SEARCH_ID, 1, fixture.SOURCE)
+    key = (search_id, 1, fixture.SOURCE)
     with closing(connect()) as db, db:
-        criteria = json.dumps(fixture.CRITERIA, sort_keys=True)
+        criteria = json.dumps(criteria_spec, sort_keys=True)
         db.execute("INSERT INTO observation_search VALUES (?, ?) ON CONFLICT DO NOTHING",
-                   (fixture.SEARCH_ID, criteria))
+                   (search_id, criteria))
         stored = db.execute("SELECT criteria FROM observation_search WHERE search_id=?",
-                            (fixture.SEARCH_ID,)).fetchone()[0]
+                            (search_id,)).fetchone()[0]
         if stored != criteria:
             raise ValueError("Search identifier already has different comparable criteria")
         if validated:
@@ -82,7 +86,7 @@ def latest(search_id: str, dataset: Literal["fixture", "production"] = "producti
     key = (search_id, int(is_fixture))
     with closing(connect()) as db, db:
         db.execute("BEGIN")
-        if db.execute("PRAGMA user_version").fetchone()[0] != 1:
+        if db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2):
             raise HTTPException(503, "Observation schema version 1 required")
         observation = db.execute("""SELECT criteria, source, observed_at, retrieved_at, amount_minor
             FROM fare_observation JOIN observation_search USING(search_id)
@@ -104,14 +108,14 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("migrate")
     ingest_command = commands.add_parser("ingest")
-    ingest_command.add_argument("case", choices=(*fixture.CASES, "all"))
+    ingest_command.add_argument("case", choices=(*fixture.CASES, *fixture.WATCH_CASES, "all"))
     args = parser.parse_args()
     if args.command == "migrate":
         migrate()
     else:
         for case in fixture.CASES if args.case == "all" else (args.case,):
             ingest(case)
-        print(json.dumps(latest(fixture.SEARCH_ID, "fixture"), indent=2))
+        print(json.dumps(latest(fixture.search(case)[1], "fixture"), indent=2))
 
 
 if __name__ == "__main__":

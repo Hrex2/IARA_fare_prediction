@@ -130,3 +130,69 @@ provider observation time creates a new history entry even at the same price.
 An available observation is the last comparable historical success. Check
 `latest_attempt` separately for subsequent failures. A search without a
 success returns `status: unavailable` and a null observation.
+
+## Local fare watches and book-by reminders (Phase 2)
+
+Use the Python setup above, bind FastAPI to loopback, and run schema migration
+before using watches. The API uses the single identity `local-test-user`. All
+watches read only the IARA fixture provider's validated synthetic observations.
+Prices in watch requests and events are integer paise (₹4,500 = 450000).
+Each polling command runs once and prints the durable local notification sink.
+
+For a reproducible run, use a fresh DB path. In terminal A:
+
+```powershell
+$env:IARA_OBSERVATIONS_DB = "$PWD/var/phase2-demo.sqlite3"
+$env:IARA_WATCH_NOW = "2026-11-28T08:00:00+05:30"
+.\.venv\Scripts\python.exe -m backend.observations migrate
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8139
+```
+
+In terminal B, from the same worktree:
+
+```powershell
+$env:IARA_OBSERVATIONS_DB = "$PWD/var/phase2-demo.sqlite3"
+$url = 'http://127.0.0.1:8139/api/watches'
+foreach ($target in 450000,400000) {
+    $body = @{kind='target'; target_minor=$target; deadline='2026-12-01T18:00:00+05:30'; timezone='Asia/Kolkata'} | ConvertTo-Json
+    Invoke-RestMethod -Method Post -Uri $url -ContentType application/json -Body $body
+}
+.\.venv\Scripts\python.exe -m backend.observations ingest all
+.\.venv\Scripts\python.exe -m backend.watches --at '2026-11-28T09:00:00+05:30'
+.\.venv\Scripts\python.exe -m backend.watches --at '2026-12-01T18:00:00+05:30'
+Invoke-RestMethod $url | ConvertTo-Json -Depth 6
+```
+
+`POST /api/watches` also accepts `kind: drop` or `kind: reminder` with the same
+deadline and no target. The default fixed search is `dec04-del-bom`. For a
+range, add both `first_date` and `last_date` (inclusive ISO dates). The reference
+search supplies route, cabin, currency and fare basis. Range watches allow other
+matching flights and identify the flight and date behind each comparison.
+`ingest drop` adds a 16:00 IST ₹4,499 check on AI805 for 4 December.
+`ingest alternate` adds a 17:00 IST ₹4,499 check on AI807 for 5 December.
+Cancel a watch with `DELETE /api/watches/{id}`. Verify with
+`.\.venv\Scripts\python.exe -m pytest -q`.
+
+**Timing rules.** All persisted watch instants are UTC. The original IANA zone
+is retained. The inclusive target window runs from creation through the
+deadline. A check must have been both observed and retrieved by the evaluation
+cutoff (the earlier of worker time and deadline). Stored eligible quotes,
+including one exactly at the deadline, take precedence over fallback reminders.
+An outage leaves the last successful observation time available. A date-only
+reminder fires independently of prices.
+
+Drop watches start with the latest known eligible observation per itinerary,
+choosing the lowest of those for a flexible watch. When none exists, the
+earliest eligible observation establishes the baseline (lowest fare for
+simultaneous options). A strictly later, strictly cheaper observation triggers.
+Fixed watches expire at departure. Ranges use India-local travel dates,
+exclude each departed flight at evaluation, and expire at the end of the
+last travel day. Expiry takes precedence when an overdue worker resumes.
+Each match or reminder closes the one-shot watch.
+
+SQLite write transactions serialize decisions. A unique outbox event and
+terminal watch state commit together. A second transaction inserts the local
+sink entry and marks delivery. Failures roll back delivery so the next
+invocation can retry. Cancellation also suppresses an undelivered event.
+The sink is a local SQLite table with one logical notification per watch.
+The worker is invoked manually; deadlines are processed when it runs.
