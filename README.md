@@ -2,6 +2,8 @@
 
 IARA compares model estimates for domestic routes across India and demonstrates the original Stage 3 L7 model on held-out records. The frontend uses React, TypeScript, Vite and CSS Modules. FastAPI runs the archived Python pipeline. The day-sky airplane artwork comes from the supplied mockup.
 
+The [integrated traveler demo](docs/phase5.md) includes the December fixture, SHAP and LIME explanations, fare watches, and deterministic verification commands.
+
 ## Local setup
 
 Use Python 3.12 and Node.js 22 or later. Run these commands in PowerShell from the project root.

@@ -1,0 +1,21 @@
+{
+  "source_revision": "9f9d327",
+  "partition": "production",
+  "approval": "pending",
+  "horizons": [
+    {
+      "days": 3,
+      "eligible_anchors": 0,
+      "matched_outcomes": 0,
+      "coverage": null,
+      "status": "Awaiting observation history"
+    },
+    {
+      "days": 5,
+      "eligible_anchors": 0,
+      "matched_outcomes": 0,
+      "coverage": null,
+      "status": "Awaiting observation history"
+    }
+  ]
+}

@@ -20,8 +20,7 @@ class BookingTimeRequest(BaseModel):
     option_id: int
 
 
-@router.post("/api/explanations/booking-time")
-def booking_time(body: BookingTimeRequest):
+def resolve_scenarios(body: BookingTimeRequest):
     try:
         comparison_days = research.booking_horizon(body.comparison_date, body.departure)
         options = research.reference_options(body.origin, body.destination, body.cabin,
@@ -37,6 +36,13 @@ def booking_time(body: BookingTimeRequest):
         raise HTTPException(409, "Reference option is ambiguous for this journey.")
     comparison = selected.copy()
     comparison["Days_left"] = comparison_days
+    return selected, comparison
+
+
+@router.post("/api/explanations/booking-time")
+def booking_time(body: BookingTimeRequest):
+    selected, comparison = resolve_scenarios(body)
+    comparison_days = int(comparison.Days_left.iloc[0])
     original_fare, comparison_fare = research.predict(pd.concat([selected, comparison], ignore_index=True))
     return {
         "option_id": body.option_id, "departure": body.departure,

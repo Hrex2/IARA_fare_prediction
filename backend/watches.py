@@ -124,6 +124,14 @@ def list_watches():
         return [watch_info(row) for row in db.execute("SELECT * FROM fare_watch WHERE owner=? ORDER BY id", (OWNER,))]
 
 
+@router.get("/deliveries")
+def deliveries():
+    with closing(connect()) as db:
+        rows = db.execute("""SELECT n.payload FROM local_notification n JOIN fare_watch w
+                             ON w.id=n.watch_id WHERE w.owner=? ORDER BY w.id""", (OWNER,))
+        return [json.loads(row["payload"]) for row in rows]
+
+
 @router.delete("/{watch_id}")
 def cancel(watch_id: int):
     with transaction() as db:

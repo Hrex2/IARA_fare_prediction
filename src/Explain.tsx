@@ -1,5 +1,7 @@
 import {useEffect,useState} from 'react';
 import {money,addDays,type Query,type Option} from './journey';
+import Breakdown from './Breakdown';
+import Direction from './Direction';
 import s from './app.module.css';
 
 type Scenario = {date:string; days:number; fare:number};
@@ -46,6 +48,8 @@ export default function Explain({query,option,from,horizon}:Props){
         <p>{money(Math.abs(result.difference))===money(0)?'Difference '+money(0)+' · Same to the displayed precision.':
           (result.difference>0?'+':'−')+money(Math.abs(result.difference))+' · '+(result.difference>0?'Higher':'Lower')+' than the original estimate.'}</p>
       </div>:<p role="status">Calculating estimates…</p>}</div>
+    {result&&<Breakdown key={body} body={body} date={date} departure={query.departure} flight={option.flight??option.airline} fare={result.comparison.fare}/>}
+      <Direction/><p>No comparable observed fare linked to this reference option.</p><a href="#watches">Create or manage a fare watch</a>
     </section>:<p>Select a historical reference option to compare booking dates.</p>}
     <a href={'#'+from}>{option?'Back to '+(from==='home'?'Home':'Explore'):'Back to fare search'}</a>
   </main>;

@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
@@ -8,10 +8,11 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import research as r
+from .attributions import router as attribution_router
 from .explanations import router as explanation_router
-from .quotes import observation
 from .observations import router as observations_router
-from .watches import router as watches_router
+from .watches import clock, router as watches_router
+from .quotes import observation, provider_configured
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -25,12 +26,13 @@ app = FastAPI(title="IARA Flight Fare Research", lifespan=lifespan)
 app.include_router(observations_router)
 app.include_router(watches_router)
 app.include_router(explanation_router)
+app.include_router(attribution_router)
 Partition = Literal["interpolation", "extrapolation"]
 
 
 @app.get("/api/config")
 def config():
-    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    today = clock().astimezone(ZoneInfo("Asia/Kolkata")).date()
     catalog = r.catalog()
     return {"today": today, "researchDate": r.BOOKING, "horizon": r.HORIZON,
             "defaultDeparture": today + timedelta(days=12),
@@ -41,7 +43,7 @@ def config():
 def search_data(origin, destination, cabin, searched, departure, view):
     try:
         options = r.estimate(origin, destination, cabin, searched, departure)
-        days = r.calendar(origin, destination, cabin, searched, departure, view) if view != "day" else []
+        days = r.calendar(origin, destination, cabin, searched, departure, view, options) if view != "day" else []
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     except LookupError as error:
@@ -57,6 +59,8 @@ def fares(origin: str, destination: str, cabin: str, searched: date, departure: 
 
 @app.get("/api/observation")
 def quote(origin: str, destination: str, cabin: str, searched: date, departure: date, option: int = 0):
+    if searched == r.BOOKING or not provider_configured():
+        return None
     options = search_data(origin, destination, cabin, searched, departure, "day")["options"]
     if not 0 <= option < len(options):
         return None
