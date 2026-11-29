@@ -117,3 +117,16 @@ def test_cli_keeps_fixture_observations_out_of_real_evaluation(tmp_path, monkeyp
     for horizon in report["horizons"].values():
         assert horizon["real_performance"] == "not evaluated"
         assert horizon["release"] is False
+
+
+def test_decision_instant_and_empty_production_readiness():
+    anchor = synthetic()[0]
+    row = example([anchor], anchor)
+    assert row["decision_at"] == row["anchor_at"] == anchor.observed.isoformat()
+    for summary in evaluate([], fixture=False)["horizons"].values():
+        assert summary["test"]["eligible_anchors"] == 0
+        assert summary["test"]["coverage"] is None
+        assert summary["readiness"] == "awaiting observation history"
+        assert summary["gates"] == {"coverage_at_least_70_percent": None,
+                                    "at_least_100_per_class": False,
+                                    "positive_lower_95_bound": None}

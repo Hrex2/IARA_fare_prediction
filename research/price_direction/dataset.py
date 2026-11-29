@@ -112,7 +112,7 @@ def build(quotes):
                 split = "train" if anchor.observed < TRAIN_END else "test"
                 cutoff = TRAIN_END if split == "train" else TEST_END
                 row = dict(anchor_id=anchor.id, group=key, route=anchor.route, fixture=anchor.fixture,
-                           anchor_at=anchor.observed.isoformat(), anchor_retrieved=anchor.retrieved.isoformat(),
+                           decision_at=anchor.observed.isoformat(), anchor_at=anchor.observed.isoformat(), anchor_retrieved=anchor.retrieved.isoformat(),
                            anchor_minor=anchor.amount, hours_to_departure=(anchor.departure-anchor.observed).total_seconds()/3600,
                            horizon=horizon, target_at=target.isoformat(), window_end=end.isoformat(),
                            prior_direction=direction(prior.amount,anchor.amount) if prior else "flat",

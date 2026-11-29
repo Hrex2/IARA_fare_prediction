@@ -27,9 +27,9 @@ def main():
         try:
             all_quotes=dataset.load_db(args.db)
         except Exception as error:
-            parser.exit(2,f"Observation database inaccessible or invalid: {error}\n")
+            parser.exit(2,f"Observation database not inspected: {error}\n")
         sources=dataset.approved_sources(args.db,args.permissions)
-        audit={}
+        audit={"database_status":"inspected","approved_production_sources":sorted(sources)}
         for is_fixture,name in ((True,"fixture"),(False,"production")):
             group=[q for q in all_quotes if q.fixture==is_fixture]
             audit[name]=dataset.inventory(group)

@@ -10,7 +10,7 @@ The local Phase 1 SQLite snapshot in the sibling Phase 1 worktree contained the 
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Local fixture | 28 November 2026, 03:30â€“04:30 | 2 | 1 | 1 | 2 / 0 | 2 / 0 |
 | Local production | Empty | 0 | 0 | 0 | 0 / 0 | 0 / 0 |
-| External production | Inaccessible | Unknown | Unknown | Unknown | Unknown | Unknown |
+| External production | Not inspected (inaccessible) | Unknown | Unknown | Unknown | Unknown | Unknown |
 
 The local fixture's two successful checks were one hour apart. Four rejected checks and one failed check contributed no fare observations. Both target windows lack a comparable success. No production source was approved for research in this run. Coverage with zero eligible production anchors is undefined.
 
@@ -52,4 +52,4 @@ The generated diagnostic cohort has 48 observations across 12 comparable itinera
 | 3 days | 0 / 0 | not evaluated | awaiting observation history |
 | 5 days | 0 / 0 | not evaluated | awaiting observation history |
 
-For both horizons the local production audit removed zero anchors and supplied zero examples of every class. Macro-F1, bootstrap improvement, per-class precision/recall and route coverage are unavailable for real data. The evaluation command reports those measures when usable training and holdout labels exist. The provisional gates, leakage rules and class definitions are recorded in [the frozen protocol](PROTOCOL.md). No probability output is proposed.
+For both horizons the local production audit removed zero anchors and supplied zero examples of every class. Macro-F1, bootstrap improvement, per-class precision/recall and route coverage are unavailable for real data. Production scoring requires usable training labels and a holdout meeting the provisional coverage and per-class sample minimums. With insufficient history the command reports real performance as “not evaluated”. Each JSONL row records the decision instant explicitly; the frozen protocol issues a decision at anchor observation time. The provisional gates, leakage rules and class definitions are recorded in [the frozen protocol](PROTOCOL.md). No probability output is proposed.

@@ -69,6 +69,18 @@ def evaluate(rows, *, fixture):
         report["horizons"][str(horizon)] = summary
         summary.update(real_performance="not evaluated",release=False)
         train,test = partitions["train"],partitions["test"]
+        if not fixture:
+            holdout = summary["test"]
+            summary["readiness"] = "awaiting observation history"
+            summary["provisional_gates_met"] = False
+            gates = {
+                "coverage_at_least_70_percent": None if holdout["coverage"] is None else holdout["coverage"] >= .70,
+                "at_least_100_per_class": min(holdout["class_counts"].values()) >= 100,
+                "positive_lower_95_bound": None,
+            }
+            summary["gates"] = gates
+            if not gates["coverage_at_least_70_percent"] or not gates["at_least_100_per_class"]:
+                continue
         if not train or not test:
             continue
         train_y=[r["label"] for r in train]
@@ -83,6 +95,8 @@ def evaluate(rows, *, fixture):
         summary["fixture_diagnostics" if fixture else "real_performance"]=metrics
         summary["paired_gain_interval"]=interval
         if not fixture:
-            summary["provisional_gates_met"]=bool(summary["test"]["coverage"]>=.70 and
-                min(summary["test"]["class_counts"].values())>=100 and interval and interval[0]>0)
+            gates["positive_lower_95_bound"] = None if interval is None else interval[0] > 0
+            summary["provisional_gates_met"] = all(gates.values())
+            summary["readiness"] = ("awaiting release approval" if summary["provisional_gates_met"]
+                                    else "improvement over baseline unconfirmed")
     return report
