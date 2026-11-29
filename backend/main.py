@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import research as r
 from .quotes import observation
+from .observations import router as observations_router
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -19,6 +20,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="IARA Flight Fare Research", lifespan=lifespan)
+app.include_router(observations_router)
 Partition = Literal["interpolation", "extrapolation"]
 
 

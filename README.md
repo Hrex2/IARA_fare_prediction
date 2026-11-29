@@ -87,3 +87,46 @@ npx.cmd playwright install chromium
 $env:Path = (Resolve-Path .\.venv\Scripts).Path + ';' + $env:Path
 npm.cmd run test:browser
 ```
+
+## Local fixture observation history
+
+From a fresh checkout of the Phase 1 branch, use Python 3.12 in PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m backend.observations migrate
+.\.venv\Scripts\python.exe -m backend.observations ingest initial
+.\.venv\Scripts\python.exe -m backend.observations ingest initial
+.\.venv\Scripts\python.exe -m backend.observations ingest all
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+In another PowerShell terminal:
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:8000/api/observations/latest?search_id=dec04-del-bom&dataset=fixture' | ConvertTo-Json -Depth 6
+```
+
+The local SQLite file is `var/observations.sqlite3` relative to the working directory.
+Set `IARA_OBSERVATIONS_DB` in both processes to use a different path. Migration and
+ingestion can be repeated, including after stopping and restarting FastAPI.
+The command prints the latest state after ingestion. The API defaults to the
+production partition, which is empty in Phase 1. Select `dataset=fixture` explicitly.
+
+All example records come from the synthetic IARA fixture provider. They describe a
+one-way DEL–BOM flight on 4 December 2026, Economy, one adult, taxes included,
+nonrefundable, with 15 kg baggage. Search criteria include the complete ordered
+itinerary with scheduled times, marketing and operating flights, cabin, currency
+and fare basis. Amounts are stored in paise and returned in rupees. The successful
+timestamps are 09:00 and 10:00 IST on 28 November, both at ₹4,500. The four subsequent
+hourly checks reject mismatched segments, cabin, currency and fare basis. The 15:00
+IST attempt records a provider failure. Times in the API are UTC.
+
+Use `ingest hour-later`, `wrong-itinerary`, `wrong-cabin`, `wrong-currency`,
+`wrong-basis` or `failure` as individual cases (each after the word `ingest`).
+A retry of an identical event does not increase the row count. A different
+provider observation time creates a new history entry even at the same price.
+An available observation is the last comparable historical success. Check
+`latest_attempt` separately for subsequent failures. A search without a
+success returns `status: unavailable` and a null observation.
