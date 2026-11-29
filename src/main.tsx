@@ -1,12 +1,12 @@
 import {StrictMode, useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowDown, ArrowRight, ArrowUp, ArrowLeftRight, CalendarDays, ChartNoAxesColumnIncreasing, Database, Dice5, FlaskConical, House, Layers, MapPin, Moon, Plane, PlaneLanding, PlaneTakeoff, Search as SearchIcon, SlidersHorizontal, Ticket} from 'lucide-react';
+import Explain from './Explain';
+import {money,addDays,type Query,type Option} from './journey';
 import s from './app.module.css';
 
-type Page = 'home' | 'explore' | 'research';
+type Page = 'home' | 'explore' | 'research' | 'explain';
 type View = 'day' | 'week' | 'month';
-type Query = {origin:string; destination:string; cabin:string; searched:string; departure:string};
-type Option = {airline:string; flight:string|null; duration:number; fare:number; referenceDate:string};
 type Fares = {options:Option[]; days:{date:string;fare:number|null}[]; daysLeft:number};
 type Metric = {partition:string; records:number; MAE:number; RMSE:number; R2:number; MAPE_pct:number};
 type Config = {today:string; researchDate:string; defaultDeparture:string; horizon:number; cities:string[]; cabins:string[]; features:string[]; metrics:Metric[]};
@@ -14,10 +14,8 @@ type Example = {id:number; origin:string; destination:string; cabin:string; depa
 type Reveal = {prediction:number; recorded:number; difference:number};
 type Quote = {fare:number; source:string; observedAt:string};
 const modelName = 'Stage 3 · L7 Random Forest';
-const money = (amount:number) => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(amount);
 const shortDate = (value:string) => new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value));
-function addDays(value:string, days:number){const date=new Date(value);date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10);}
-function currentPage():Page {const value=location.hash.slice(1);return value==='research'||value==='explore'?value:'home';}
+function currentPage():Page {const value=location.hash.slice(1);return value==='research'||value==='explore'||value==='explain'?value:'home';}
 function url(path:string, query:Record<string,string>){return '/api/'+path+'?'+new URLSearchParams(query);}
 async function request<T>(path:string, signal?:AbortSignal, method='GET'):Promise<T>{
   const response=await fetch(path,{signal,method});
@@ -66,7 +64,8 @@ function OptionList({options,choose,selected}:{options:Option[];choose?:(index:n
 }
 function OptionText({option}:{option:Option}){return <><span><strong>{option.airline}{option.flight?' · '+option.flight:''}</strong><small>{option.duration.toLocaleString('en-IN',{maximumFractionDigits:2})} h · Reference {shortDate(option.referenceDate)}</small></span><b>{money(option.fare)}</b></>;}
 
-function Home({config,query,change,submitted,submit}:{config:Config;query:Query;change:(value:Query)=>void;submitted:Query|null;submit:()=>void}){
+type SelectionProps = {selected?:Option; select:(option:Option)=>void};
+function Home({config,query,change,submitted,submit,selected,select}:SelectionProps & {config:Config;query:Query;change:(value:Query)=>void;submitted:Query|null;submit:()=>void}){
   const result=useResource<Fares>(submitted?url('fares',submitted):null);
   const options=result.data?.options??[];
   return <main className={s.dayMain}><div className={s.hero}><div className={s.heroText}><p className={s.eyebrow}><span/> FLIGHT FARE RESEARCH</p><h1>Estimate your fare</h1><p>Compare model estimates for domestic routes across India.</p></div></div>
@@ -77,7 +76,7 @@ function Home({config,query,change,submitted,submit}:{config:Config;query:Query;
           <div><span><ArrowDown size={16}/>{options.length===1?'Estimated fare':'Lowest estimate'}</span><strong>{money(options[0].fare)}</strong><small>{options[0].airline}{options[0].flight?' · '+options[0].flight:''}</small></div>
           {options.length>1&&<div><span><ArrowUp size={16}/>Highest estimate</span><strong>{money(options.at(-1)!.fare)}</strong><small>{options.at(-1)!.airline}{options.at(-1)!.flight?' · '+options.at(-1)!.flight:''}</small></div>}
         </div>
-        <div className={s.lightPanel}><div className={s.panelHeading}><h2>{submitted.origin} <ArrowRight size={18}/> {submitted.destination}</h2><a href="#explore">Explore fares</a></div><p>{shortDate(submitted.departure)} · {submitted.cabin} · Historical reference options with no booking availability</p>{options.length>1&&<details><summary>View all {options.length} options</summary><OptionList options={options}/></details>}</div>
+        <div className={s.lightPanel}><div className={s.panelHeading}><h2>{submitted.origin} <ArrowRight size={18}/> {submitted.destination}</h2><a href="#explore">Explore fares</a></div><p>{shortDate(submitted.departure)} · {submitted.cabin} · Historical reference options with no booking availability</p><details open={selected?true:undefined}><summary>Select a reference option ({options.length})</summary><OptionList options={options} choose={i=>select(options[i])} selected={options.findIndex(o=>o.optionId===selected?.optionId)}/></details>{selected&&<a href="#explain" onClick={()=>select(selected)}>Explain my fare</a>}</div>
       </>}
     </section>}
     <footer className={s.footer}>{modelName}<a href="#research">Research and evaluation</a></footer></div>
@@ -147,13 +146,12 @@ function RouteMap({query}:{query:Query}){
     </svg>{active&&<button className={s.mapNote} onClick={()=>setActive(null)}><MapPin size={15}/>{active==='origin'?'Origin':'Destination'} · {query[active]} ({airports[query[active]][0]}) <span aria-hidden="true">×</span></button>}</div>;
 }
 
-function Explore({query,change}:{query:Query;change:(query:Query)=>void}){
+function Explore({query,change,selected,select}:SelectionProps & {query:Query;change:(query:Query)=>void}){
   const [view,setView]=useState<View>('day');
-  const [mode,setMode]=useState<'route'|'flight'>('route');
-  const [selection,setSelection]=useState<{date:string;index:number}>();
+  const [mode,setMode]=useState<'route'|'flight'>(selected?'flight':'route');
   const result=useResource<Fares>(url('fares',{...query,view}));
   const options=result.data?.options??[];
-  const index=mode==='flight'&&selection?.date===query.departure?selection.index:0;
+  const index=mode==='flight'&&selected?options.findIndex(item=>item.optionId===selected.optionId):0;
   const option=options[index];
   const quote=useResource<Quote|null>(option?url('observation',{...query,option:String(index)}):null);
   const flightLink='https://www.google.com/travel/flights?'+new URLSearchParams({q:'Flights from '+query.origin+' to '+query.destination+' on '+query.departure+' '+query.cabin,curr:'INR'});
@@ -169,14 +167,15 @@ function Explore({query,change}:{query:Query;change:(query:Query)=>void}){
         <section className={s.panel}><div className={s.panelHeading}><h2>Price comparison</h2><small>{shortDate(query.departure)}</small></div>
           {result.error||!result.data?<Status error={result.error}>Loading fare estimates…</Status>:!option?<Status>No reference options for this departure date.</Status>:<>
             <div className={s.compare}><div><span><Layers size={18}/> IARA estimate</span><strong>{money(option.fare)}</strong><small>{mode==='route'?'Lowest for this route':option.airline+(option.flight?' · '+option.flight:'')}</small></div><div><span><span className={s.google}>G</span> Google Flights</span><strong aria-label="Observed Google Flights fare">{quote.data?money(quote.data.fare):''}</strong>{quote.data?<small>{quote.data.source} · {new Date(quote.data.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</small>:<a href={flightLink} target="_blank" rel="noreferrer">Check on Google Flights</a>}</div></div>
+            <a href="#explain" onClick={()=>select(option)}>Explain my fare</a>
             {quote.data&&<p>Estimate minus observed fare <strong>{money(option.fare-quote.data.fare)}</strong></p>}
           </>}
         </section>
         <section className={s.panel}>
           <div className={s.segment} aria-label="Calendar view">{(['day','week','month'] as const).map(item=><button key={item} aria-pressed={view===item} onClick={()=>setView(item)}>{item[0].toUpperCase()+item.slice(1)}</button>)}</div>
           <div className={s.panelHeading}><h2>{view==='day'?'Departure date fares':'Lowest fare by departure date'}</h2>{result.data&&<small>{result.data.daysLeft} {result.data.daysLeft===1?"day":"days"} ahead</small>}</div>
-          {view!=='day'&&result.data&&<div className={s.calendar} aria-label="Departure dates">{result.data.days.map(day=><button key={day.date} aria-pressed={day.date===query.departure} onClick={()=>{change({...query,departure:day.date});setSelection(undefined);}}><span>{day.fare===null?'—':money(day.fare)}</span><i style={{height:(day.fare===null?4:Math.max(9,day.fare/max*54))+'px'}}/><small>{shortDate(day.date)}</small></button>)}</div>}
-          {options.length>0&&<details key={query.departure+mode+view} open><summary>{options.length} reference options for {shortDate(query.departure)}</summary><OptionList options={options} choose={mode==='flight'?(position)=>setSelection({date:query.departure,index:position}):undefined} selected={index}/></details>}
+          {view!=='day'&&result.data&&<div className={s.calendar} aria-label="Departure dates">{result.data.days.map(day=><button key={day.date} aria-pressed={day.date===query.departure} onClick={()=>{change({...query,departure:day.date});}}><span>{day.fare===null?'—':money(day.fare)}</span><i style={{height:(day.fare===null?4:Math.max(9,day.fare/max*54))+'px'}}/><small>{shortDate(day.date)}</small></button>)}</div>}
+          {options.length>0&&<details key={query.departure+mode+view} open><summary>{options.length} reference options for {shortDate(query.departure)}</summary><OptionList options={options} choose={mode==='flight'?(position)=>select(options[position]):undefined} selected={index}/></details>}
           {view!=='day'&&!result.data&&!result.error&&<Status>Loading departure dates…</Status>}
         </section>
       </div>
@@ -188,6 +187,7 @@ function Explore({query,change}:{query:Query;change:(query:Query)=>void}){
 function App(){
   const config=useResource<Config>('/api/config');
   const [page,setPage]=useState(currentPage);
+  const [selection,setSelection]=useState<{option:Option;from:'home'|'explore'}>();
   const [draft,setDraft]=useState<Query|null>(null);
   const [submitted,setSubmitted]=useState<Query|null>(null);
   useEffect(()=>{const listener=()=>{setPage(currentPage());window.scrollTo(0,0);};window.addEventListener('hashchange',listener);return()=>window.removeEventListener('hashchange',listener);},[]);
@@ -196,8 +196,9 @@ function App(){
   const search=submitted??query;
   return <div className={page==='home'?s.day:s.night}><Navigation page={page}/>
     {!config.data||!query||!search?<main className={s.nightMain}><Status error={config.error}>Loading research data…</Status></main>:
-      page==='home'?<Home config={config.data} query={query} change={value=>{setDraft(value);setSubmitted(null);}} submitted={submitted} submit={()=>setSubmitted(query)}/>:
-      page==='research'?<Research config={config.data}/>:<Explore query={search} change={value=>{setDraft(value);setSubmitted(value);}}/>}
+      page==='explain'?<Explain query={search} option={selection?.option} from={selection?.from??'home'} horizon={config.data.horizon}/>:
+      page==='home'?<Home selected={selection?.option} select={option=>setSelection({option,from:'home'})} config={config.data} query={query} change={value=>{setSelection(undefined);setDraft(value);setSubmitted(null);}} submitted={submitted} submit={()=>setSubmitted(query)}/>:
+      page==='research'?<Research config={config.data}/>:<Explore selected={selection?.option} select={option=>setSelection({option,from:'explore'})} query={search} change={value=>{setSelection(undefined);setDraft(value);setSubmitted(value);}}/>}
   </div>;
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><App/></StrictMode>);

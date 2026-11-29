@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import research as r
+from .explanations import router as explanation_router
 from .quotes import observation
 from .observations import router as observations_router
 from .watches import router as watches_router
@@ -23,6 +24,7 @@ async def lifespan(_app):
 app = FastAPI(title="IARA Flight Fare Research", lifespan=lifespan)
 app.include_router(observations_router)
 app.include_router(watches_router)
+app.include_router(explanation_router)
 Partition = Literal["interpolation", "extrapolation"]
 
 

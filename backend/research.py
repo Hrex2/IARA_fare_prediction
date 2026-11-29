@@ -39,7 +39,7 @@ def predict(frame):
 
 @lru_cache(maxsize=1)
 def catalog():
-    columns = FEATURES + ["Date_of_journey", "Flight_code"]
+    columns = FEATURES + ["Date_of_journey", "Flight_code", "row_id"]
     frames = [records(partition)[columns] for partition in ("validation", "calibration", "interpolation")]
     return pd.concat(frames, ignore_index=True).drop_duplicates()
 
@@ -49,10 +49,15 @@ def profiles(origin, destination, cabin):
     return catalog().loc[lambda data: (data.Source == origin) & (data.Destination == destination) & (data.Class == cabin)]
 
 
-def estimate(origin, destination, cabin, searched, departure):
+def booking_horizon(searched, departure):
     lead = (departure - searched).days
     if lead < 1 or lead > HORIZON:
         raise ValueError("Choose a departure 1 to 40 days after the search date.")
+    return lead
+
+
+def reference_options(origin, destination, cabin, searched, departure):
+    lead = booking_horizon(searched, departure)
     profiles_for_route = profiles(origin, destination, cabin)
     if profiles_for_route.empty:
         raise LookupError("No historical options support this route and cabin.")
@@ -63,11 +68,16 @@ def estimate(origin, destination, cabin, searched, departure):
         matches = profiles_for_route[profiles_for_route.Journey_day == weekday]
     matches = matches.drop_duplicates(["Airline", "Flight_code", "Duration_in_hours"]).copy()
     matches["Days_left"] = lead
+    return matches
+
+
+def estimate(origin, destination, cabin, searched, departure):
+    matches = reference_options(origin, destination, cabin, searched, departure)
     if matches.empty:
         return []
     matches["estimate"] = predict(matches)
     return [
-        {"airline": row.Airline, "flight": row.Flight_code or None, "duration": row.Duration_in_hours,
+        {"optionId": int(row.row_id), "airline": row.Airline, "flight": row.Flight_code or None, "duration": row.Duration_in_hours,
          "fare": row.estimate, "referenceDate": row.Date_of_journey}
         for row in matches.sort_values(["estimate", "Airline", "Flight_code", "Duration_in_hours"]).itertuples()
     ]

@@ -196,3 +196,18 @@ sink entry and marks delivery. Failures roll back delivery so the next
 invocation can retry. Cancellation also suppresses an undelivered event.
 The sink is a local SQLite table with one logical notification per watch.
 The worker is invoked manually; deadlines are processed when it runs.
+
+## Explain my fare
+
+Select a historical option in Home's fare results or Explore's Flight view and
+open **Explain my fare**. The comparison defaults to the original booking date.
+Changing it recalculates the estimate for the same reference row. Both booking
+dates must fall from 1 through 40 days before departure.
+
+`POST /api/explanations/booking-time` accepts the original fare search fields
+(`origin`, `destination`, `cabin`, `searched`, `departure`), the integer
+`option_id` from the selected result's `optionId`, and `comparison_date`.
+The signed INR difference is the comparison estimate minus the original estimate.
+The reference identifier comes from the bundled L7 dataset and is checked against
+the original journey. A missing match returns HTTP 404, an ambiguous match 409,
+and an unsupported horizon 422.
