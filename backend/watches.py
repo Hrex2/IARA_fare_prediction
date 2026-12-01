@@ -11,9 +11,17 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field
 
 from . import fixture_provider as fixture
+from .config import AppSettings
 from .observations import connect
 
-router = APIRouter(prefix="/api/watches")
+
+def require_private_watch_mode():
+    """Reject shared fixture watches when the app is configured for public access."""
+    if AppSettings.from_env().public_demo:
+        raise HTTPException(503, "Personal fare watches are unavailable in the public demo.")
+
+
+router = APIRouter(prefix="/api/watches", dependencies=[Depends(require_private_watch_mode)])
 OWNER = "local-test-user"
 FILTERS = ("origin", "destination", "cabin", "currency", "fare_basis")
 

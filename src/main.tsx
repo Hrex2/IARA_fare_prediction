@@ -18,6 +18,8 @@ type View = 'day' | 'week' | 'month';
 type Fares = {options:Option[]; days:{date:string;fare:number|null}[]; daysLeft:number};
 type Metric = {partition:string; records:number; MAE:number; RMSE:number; R2:number; MAPE_pct:number};
 type Config = {today:string; researchDate:string; defaultDeparture:string; horizon:number; cities:string[]; cabins:string[]; features:string[]; metrics:Metric[]};
+type PublicMode = {publicDemo:boolean; personalWatchesAvailable:boolean};
+type WatchAvailability = 'checking'|'available'|'public'|'unknown';
 type Example = {id:number; origin:string; destination:string; cabin:string; departure:string; flight:string; airline:string; duration:number; days:number};
 type Reveal = {prediction:number; recorded:number; difference:number};
 type Quote = {fare:number; source:string; observedAt:string};
@@ -225,8 +227,12 @@ function App(){
     window.addEventListener('online',update);window.addEventListener('offline',update);
     return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};
   },[]);
-  const config=useResource<Config>(route.path==='missing'||route.path==='/research/paper'?null:'/api/config',attempt);
   const page=route.path;
+  const config=useResource<Config>(page==='missing'||page==='/research/paper'?null:'/api/config',attempt);
+  const watchMode=useResource<PublicMode>(page==='/explain'||page==='/watches'?'/api/public-mode':null,attempt);
+  const watchAvailability:WatchAvailability=watchMode.data
+    ? watchMode.data.personalWatchesAvailable?'available':'public'
+    : watchMode.error?'unknown':'checking';
   const [selection,setSelection]=useState<{option:Option;from:'home'|'explore'}>();
   const [draft,setDraft]=useState<Query|null>(null);
   const [submitted,setSubmitted]=useState<Query|null>(null);
@@ -238,7 +244,7 @@ function App(){
     {!online&&<p role="status">You are offline. Reconnect to load new fares.</p>}
     <Content route={route} ready={!!config.data||!!config.error||page==='missing'||page==='/research/paper'}>
     {page==='missing'?<Missing/>:page==='/research/paper'?<Paper/>:!config.data||!query||!search?<main className={s.nightMain}><Status error={config.error}>Loading research data…</Status>{config.error&&<button onClick={()=>retry(i=>i+1)}>Retry connection</button>}</main>:
-      page==='/watches'?<Watches option={selection?.option} query={search}/>:page==='/explain'?<Explain option={selection?.option} query={search} from={selection?.from??'home'} horizon={config.data.horizon}/>:page==='/'?<Home selected={selection?.option} select={option=>setSelection({option,from:'home'})} config={config.data} query={query} change={value=>{setSelection(undefined);setDraft(value);setSubmitted(null);}} submitted={submitted} submit={setSubmitted}/>:
+      page==='/watches'?<Watches option={selection?.option} query={search} availability={watchAvailability} retry={()=>retry(i=>i+1)}/>:page==='/explain'?<Explain option={selection?.option} query={search} from={selection?.from??'home'} horizon={config.data.horizon} watchAvailability={watchAvailability}/>:page==='/'?<Home selected={selection?.option} select={option=>setSelection({option,from:'home'})} config={config.data} query={query} change={value=>{setSelection(undefined);setDraft(value);setSubmitted(null);}} submitted={submitted} submit={setSubmitted}/>:
       page==='/research'?<Research config={config.data}/>:<Explore selected={selection?.option} select={option=>setSelection({option,from:'explore'})} historical={search.searched===config.data.researchDate} query={search} change={value=>{setSelection(undefined);setDraft(value);setSubmitted(value);}}/>}
     </Content><Footer/>
   </div>;

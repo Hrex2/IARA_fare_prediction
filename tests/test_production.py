@@ -16,19 +16,22 @@ def test_health_check_is_available():
 
 def test_settings_separate_development_and_production_defaults():
     development = AppSettings.from_env({})
-    production = AppSettings.from_env({"IARA_ENV": "production", "IARA_CORS_ORIGINS": "https://iara.example"})
+    production = AppSettings.from_env({"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "true", "IARA_CORS_ORIGINS": "https://iara.example"})
     assert development.environment == "development"
     assert development.log_level == "DEBUG"
     assert development.cors_origins == ()
     assert production.environment == "production"
     assert production.log_level == "INFO"
     assert production.cors_origins == ("https://iara.example",)
+    assert production.public_demo is True
 
 
 @pytest.mark.parametrize("values", [
     {"IARA_ENV": "staging"},
     {"IARA_CORS_ORIGINS": "https://iara.example/app"},
-    {"IARA_ENV": "production", "IARA_CORS_ORIGINS": "http://iara.example"},
+    {"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "true", "IARA_CORS_ORIGINS": "http://iara.example"},
+    {"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "false"},
+    {"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "yes"},
     {"IARA_LOG_LEVEL": "TRACE"},
 ])
 def test_invalid_settings_fail_closed(values):

@@ -13,6 +13,8 @@ services:
     envVars:
       - key: IARA_ENV
         value: production
+      - key: IARA_PUBLIC_DEMO
+        value: "true"
       - key: IARA_LOG_LEVEL
         value: INFO
       - key: IARA_OBSERVATIONS_DB

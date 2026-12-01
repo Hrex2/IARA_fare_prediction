@@ -10,7 +10,7 @@ async function api<T>(path:string,init?:RequestInit):Promise<T>{
   return response.json();
 }
 const localTime=(stamp:string,zone:string)=>new Date(stamp).toLocaleString('en-IN',{timeZone:zone})+' '+zone;
-export default function Watches({option,query}:{option?:Option;query:Query}){
+export default function Watches({option,query,availability,retry}:{option?:Option;query:Query;availability:'checking'|'available'|'public'|'unknown';retry:()=>void}){
   const [demo,setDemo]=useState(false),[kind,setKind]=useState('target'),[range,setRange]=useState(false);
   const [amount,setAmount]=useState('4500'),[first,setFirst]=useState('2026-12-04'),[last,setLast]=useState('2026-12-05');
   const [deadline,setDeadline]=useState('2026-12-01T18:00'),[busy,setBusy]=useState(false);
@@ -20,13 +20,16 @@ export default function Watches({option,query}:{option?:Option;query:Query}){
     const [list,deliveries,observed]=await Promise.all([api<Watch[]>('watches'),api<Delivery[]>('watches/deliveries'),api<History>('observations/latest?search_id=dec04-del-bom&dataset=fixture')]);
     setWatches(list);setEvents(deliveries);setHistory(observed);
   },[]);
-  useEffect(()=>{refresh().catch(e=>setStatus(e.message));},[refresh]);
+  useEffect(()=>{if(availability==='available')refresh().catch(e=>setStatus(e.message));},[refresh,availability]);
   async function change(path:string,init:RequestInit,message:string){
     setBusy(true);
     try{await api(path,init);await refresh();setStatus(message);}
     catch(e){setStatus((e as Error).message);}finally{setBusy(false);}
   }
   const quote=history?.observation;
+  if(availability==='checking')return <main className={s.nightMain}><h1>Fare watches</h1><section className={s.panel}><p role="status">Checking demo capabilities…</p></section></main>;
+  if(availability==='unknown')return <main className={s.nightMain}><h1>Fare watches</h1><section className={s.panel}><h2>Unavailable</h2><p role="alert">Watch availability could not be verified. No personal alerts are being monitored.</p><button onClick={retry}>Retry</button></section></main>;
+  if(availability==='public')return <main className={s.nightMain}><h1>Fare watches</h1><section className={s.panel}><h2>Unavailable in the public demo</h2><p>Personal fare watches are disabled. This demo does not create or manage personal alerts, and no notifications are being monitored or delivered.</p><p>Historical estimates and archived reference fares remain available for research.</p></section></main>;
   return <main className={s.nightMain}><h1>Fare watches</h1><section className={s.panel}>
     <p>Fixture demo · notifications are delivered to the local test sink.</p>
     {option&&<p>Selected reference {option.flight??option.airline} · {query.origin} → {query.destination} · {query.departure}. No comparable observation is linked to this archived option. <a href="#explain">Return to selected fare</a></p>}

@@ -1,0 +1,55 @@
+{
+  "version": "Stage 3 L7 \u00b7 archive snapshot 2023-01-15 \u00b7 artifact revision 1",
+  "features": [
+    "Class",
+    "Source",
+    "Destination",
+    "Days_left",
+    "Journey_day",
+    "Duration_in_hours",
+    "Airline"
+  ],
+  "partition": "L7 interpolation held-out; 1\u201340 Days_left",
+  "artifacts": [
+    {
+      "key": "model",
+      "filename": "IARA_Stage3_L7_Random_Forest.pkl",
+      "mediaType": "application/vnd.python.pickle",
+      "description": "Saved Stage 3 L7 fitted pipeline; reserialized from the exact pipeline loaded by IARA without refitting.",
+      "version": "Stage 3 L7",
+      "snapshotDate": null,
+      "sizeBytes": 3021328,
+      "sha256": "ac962e1d9fe746571757020700844bc9e8f8ceb547dab28dee4c1b9da0971c74"
+    },
+    {
+      "key": "dataset",
+      "filename": "IARA_L7_heldout_interpolation.csv",
+      "mediaType": "text/csv; charset=utf-8",
+      "description": "Held-out L7 interpolation archive rows (1\u201340 days); not training data.",
+      "version": "Archive snapshot 2023-01-15",
+      "snapshotDate": "2023-01-15",
+      "sizeBytes": 7883865,
+      "sha256": "abbf8928df62666c298bab98204225475aea477e6765f0070ae5711e6d25055c"
+    },
+    {
+      "key": "notebook",
+      "filename": "IARA_Fare_Prediction_Reproducibility.ipynb",
+      "mediaType": "application/x-ipynb+json",
+      "description": "Colab-compatible reproduction notebook for inference and existing-style SHAP/local-surrogate exploration.",
+      "version": "Artifact revision 1",
+      "snapshotDate": null,
+      "sizeBytes": 9641,
+      "sha256": "1f20be592b2e5f90bebbffc0ee9abffc31084ff9b75a8105fa5646b1eac4584b"
+    },
+    {
+      "key": "bundle",
+      "filename": "IARA_Research_Artifacts.zip",
+      "mediaType": "application/zip",
+      "description": "ZIP with model, held-out CSV, notebook, README and checksums.",
+      "version": "Stage 3 L7 \u00b7 archive snapshot 2023-01-15 \u00b7 artifact revision 1",
+      "snapshotDate": "2023-01-15",
+      "sizeBytes": 2323243,
+      "sha256": "d25d39d4ab457d781deeff4e7465d95e027b0300ff9e8a00497ec4ab56b0353d"
+    }
+  ]
+}

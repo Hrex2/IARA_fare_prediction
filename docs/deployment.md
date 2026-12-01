@@ -108,3 +108,8 @@ Verify `http://127.0.0.1:8000/api/health`, then `http://127.0.0.1:8000/` and `/a
 ## Production limitations and approval gate
 
 This is **deployment-prepared, not yet approved for traveler-facing production**. Fare watches are local records with a local test notification sink; no always-on worker or external notification delivery is configured. There is no authentication or per-user authorization; public launch must disable the shared demo watch endpoints or add an approved identity boundary. A persistent-disk deployment can retain SQLite data but must stay single-instance and needs verified off-host backup/restore operations. The archive is a held-out snapshot from 2023-01-15, not live fare tracking. Google Flights matching has no live quote provider. The IEEE manuscript and licensed hero photographs are absent. Review these limitations and explicitly approve a deployment before creating a Render service or enabling any automatic deployment.
+
+## Downloadable research artifacts
+
+The image includes the allowlisted prebuilt resources under rtifacts/public; they are served by read-only /api/research/artifacts routes. The API does not accept caller-supplied paths or serialize a model per request. Review the dataset and model provenance, SHA-256 checks, and pickle warning in [model-artifacts.md](research/model-artifacts.md). The downloadable CSV is a held-out interpolation partition, not training data.
+

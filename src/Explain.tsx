@@ -2,13 +2,14 @@ import {useEffect,useState} from 'react';
 import {money,addDays,type Query,type Option} from './journey';
 import Breakdown from './Breakdown';
 import Direction from './Direction';
+import ResearchArtifacts from './ResearchArtifacts';
 import s from './app.module.css';
 
 type Scenario = {date:string; days:number; fare:number};
 type Result = {original:Scenario; comparison:Scenario; difference:number};
-type Props = {query:Query; option?:Option; from:'home'|'explore'; horizon:number};
+type Props = {query:Query; option?:Option; from:'home'|'explore'; horizon:number; watchAvailability:'checking'|'available'|'public'|'unknown'};
 
-export default function Explain({query,option,from,horizon}:Props){
+export default function Explain({query,option,from,horizon,watchAvailability}:Props){
   const first=query.departure && addDays(query.departure,-horizon);
   const last=query.departure && addDays(query.departure,-1);
   const [date,setDate]=useState(query.searched);
@@ -49,8 +50,10 @@ export default function Explain({query,option,from,horizon}:Props){
           (result.difference>0?'+':'−')+money(Math.abs(result.difference))+' · '+(result.difference>0?'Higher':'Lower')+' than the original estimate.'}</p>
       </div>:<p role="status">Calculating estimates…</p>}</div>
     {result&&<Breakdown key={body} body={body} date={date} departure={query.departure} flight={option.flight??option.airline} fare={result.comparison.fare}/>}
-      <Direction/><p>No comparable observed fare linked to this reference option.</p><a href="#watches">Create or manage a fare watch</a>
-    </section>:<p>Select a historical reference option to compare booking dates.</p>}
+      <Direction/><p>No comparable observed fare linked to this reference option.</p>
+      {watchAvailability==='available'?<a href="#watches">Create or manage a fare watch</a>:<p>Personal fare notifications are unavailable in this public demo. No alerts are being monitored.</p>}
+    <ResearchArtifacts/></section>:<p>Select a historical reference option to compare booking dates.</p>}
     <a href={'#'+from}>{option?'Back to '+(from==='home'?'Home':'Explore'):'Back to fare search'}</a>
   </main>;
 }
+

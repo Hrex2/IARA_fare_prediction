@@ -237,3 +237,8 @@ See [the Phase 3b endpoint contract, archive audit and thresholds](docs/redesign
 ## Production configuration
 
 The API has a liveness/readiness endpoint at `/api/health`. Set `IARA_ENV=production` to disable interactive API documentation and return generic details for unexpected server errors. Optional CORS origins are exact comma-separated origins in `IARA_CORS_ORIGINS`; leave this empty when serving the built frontend and API from the same host. The API never reads `.env` automatically. See [.env.example](.env.example) and the [deployment guide](docs/deployment.md) for environment setup, the Docker build, Render configuration, persistent SQLite storage, and deployment limitations. No deployment is performed by the repository configuration (`autoDeployTrigger: off`). See the [SQLite operations guide](docs/operations/sqlite-backup-restore.md), [dependency security review](docs/operations/dependency-security.md), [authentication decision](docs/architecture/authentication-decision.md), and [notification architecture](docs/architecture/fare-watch-notifications.md) before any deployment decision.
+
+### Downloadable research artifacts
+
+The Explain my fare page offers the saved Stage 3 L7 pipeline, the held-out interpolation CSV, a Colab notebook, and a ZIP bundle. Provenance, exact feature order, pickle safety, and rebuild instructions are in [docs/research/model-artifacts.md](docs/research/model-artifacts.md). The CSV is held-out archive data, not the model's missing training dataset.
+

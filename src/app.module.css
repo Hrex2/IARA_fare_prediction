@@ -218,3 +218,21 @@
 .insightTable caption{text-align:left;font-weight:700;padding:7px 0}.insightTable th,.insightTable td{padding:8px;border-bottom:1px solid #d4dee8;white-space:nowrap}.insightsPanel>.insightsNote{display:block;margin-top:10px}
 @media(max-width:50rem){.insightsFilters{grid-template-columns:repeat(2,minmax(0,1fr))}.insightsLayout{grid-template-columns:1fr}.airlineList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}}
 @media(max-width:26rem){.insightsPanel{padding:12px}.insightsFilters{grid-template-columns:1fr}.airlineList{grid-template-columns:1fr}.insightsProvenance{display:grid}.chartWrap svg{min-width:320px}}
+.artifactSection{margin-top:20px;padding-top:18px;border-top:1px solid #36516b}
+.artifactIntro h2{font-size:1.22rem;margin:3px 0 6px}
+.artifactIntro p:last-child,.artifactProvenance,.artifactSecurity,.artifactSuccess,.artifactMessage{color:var(--night-secondary);line-height:1.5}
+.artifactEyebrow{color:#65eaf2!important;font-size:.75rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
+.artifactProvenance{font-size:.87rem;margin:12px 0}
+.artifactGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.artifactCard{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;padding:14px;border:1px solid #345270;border-radius:12px;background:#102139;min-width:0}
+.artifactIcon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#183e55;color:#63edf4}
+.artifactCard h3{font-size:1rem;margin:3px 0}
+.artifactCard small,.artifactFormat{color:#aac1d7;font-size:.77rem;overflow-wrap:anywhere}
+.artifactFormat{margin:0;font-weight:800;letter-spacing:.04em}
+.artifactDescription{color:#c4d3e4;font-size:.85rem;line-height:1.45;margin:6px 0}
+.artifactDownload{grid-column:2;display:inline-flex!important;justify-self:start;align-items:center;gap:7px;padding:9px 11px;border:1px solid #4a708d;border-radius:8px;color:#b9f8fb!important;text-decoration:none;font-weight:800;font-size:.86rem}
+.artifactDownload:hover{background:#1a3b55}
+.artifactSecurity,.artifactSuccess,.artifactMessage{margin:12px 0;font-size:.84rem}
+.artifactSecurity{padding:10px;border-left:3px solid #e2b75d;background:#2a281e}
+.artifactSuccess{color:#a7e6ca}
+@media(max-width:34rem){.artifactGrid{grid-template-columns:1fr}.artifactCard{padding:12px}}

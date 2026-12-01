@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException as StaticError
 
 from . import research as r
 from .config import AppSettings
+from .artifacts import router as artifact_router
 from .attributions import router as attribution_router
 from .explanations import router as explanation_router
 from .insights import router as insights_router
@@ -40,6 +41,7 @@ if settings.cors_origins:
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
                        allow_headers=["Content-Type", "Authorization"], allow_credentials=False)
+app.include_router(artifact_router)
 app.include_router(observations_router)
 app.include_router(watches_router)
 app.include_router(explanation_router)
@@ -59,6 +61,13 @@ async def unexpected_error(request: Request, error: Exception):
     # Keep exception text and query values out of responses and routine logs.
     logger.error("Unhandled request failure on %s (%s)", request.url.path, type(error).__name__)
     return JSONResponse(status_code=500, content={"detail": "Internal server error."})
+
+
+@app.get("/api/public-mode")
+def public_mode():
+    """Additive capability signal for pages that depend on personal watches."""
+    return {"publicDemo": settings.public_demo,
+            "personalWatchesAvailable": not settings.public_demo}
 
 
 @app.get("/api/config")
@@ -142,3 +151,5 @@ if dist.is_dir():
                 raise
 
     app.mount("/", FrontendFiles(directory=dist, html=True), name="frontend")
+
+
