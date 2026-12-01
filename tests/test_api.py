@@ -110,3 +110,12 @@ def test_skipped_observation_performs_no_inference(monkeypatch, replay):
     response = client.get("/api/observation", params=params)
     assert response.status_code == 200 and response.json() is None
     assert calls == []
+
+
+def test_phase_two_frontend_fallback_and_api_asset_errors():
+    from fastapi.testclient import TestClient
+    from backend.main import app
+    client=TestClient(app)
+    assert client.get('/explore').status_code==200
+    assert client.get('/api/not-a-route',headers={'accept':'text/html'}).status_code==404
+    assert client.get('/assets/not-a-file.js',headers={'accept':'text/html'}).status_code==404

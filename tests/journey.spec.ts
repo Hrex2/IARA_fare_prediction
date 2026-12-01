@@ -39,7 +39,7 @@ test('home, calendar and research remain usable on a narrow screen',async({page}
 test('desktop search supports current dates',async({page})=>{
   await page.setViewportSize({width:1366,height:900});
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:'Estimate your fare'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Find smarter flights. Understand better fares.'})).toBeVisible();
   await page.getByRole('button',{name:'Estimate fares'}).click();
   await expect(page.getByText('Lowest estimate',{exact:true})).toBeVisible();
   await expect(page.getByText(/Historical reference options with no booking availability/)).toBeVisible();
@@ -58,7 +58,7 @@ test('Explore validates the draft and opens a current journey before estimation'
   await date.fill('2099-01-01');
   await explore.click();
   await expect(date).toBeFocused();
-  await expect(page.getByRole('heading',{name:'Estimate your fare'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Find smarter flights. Understand better fares.'})).toBeVisible();
   await date.fill(valid);
   await page.getByRole('combobox',{name:'Flight class'}).selectOption('Business');
   await explore.click();

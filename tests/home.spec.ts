@@ -1,5 +1,27 @@
 import {expect,test} from '@playwright/test';
 
+test('Home hero and search fit desktop, laptop, tablet and mobile widths',async({page})=>{
+  await page.goto('/');
+  for(const width of [1440,1024,768,390]){
+    await page.setViewportSize({width,height:900});
+    await expect(page.getByRole('heading',{name:'Find smarter flights. Understand better fares.'})).toBeVisible();
+    const bounds=await page.evaluate(()=>{
+      const hero=document.querySelector('[data-hero-slideshow]')!.getBoundingClientRect();
+      const form=document.querySelector('#fare-search')!.getBoundingClientRect();
+      return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,heroLeft:hero.left,heroRight:hero.right,formLeft:form.left,formRight:form.right};
+    });
+    expect(bounds.scroll,`horizontal overflow at ${width}px`).toBeLessThanOrEqual(bounds.viewport);
+    expect(bounds.heroLeft,`hero clipped at ${width}px`).toBeGreaterThanOrEqual(0);
+    expect(bounds.heroRight,`hero clipped at ${width}px`).toBeLessThanOrEqual(bounds.viewport);
+    expect(bounds.formLeft,`search card clipped at ${width}px`).toBeGreaterThanOrEqual(0);
+    expect(bounds.formRight,`search card clipped at ${width}px`).toBeLessThanOrEqual(bounds.viewport);
+    await expect(page.getByLabel('From')).toBeVisible();
+    await expect(page.getByLabel('To')).toBeVisible();
+    await expect(page.getByLabel('Departure date')).toBeVisible();
+    await expect(page.getByLabel('Flight class')).toBeVisible();
+  }
+});
+
 test('submitted week survives day retries, selection, and draft edits',async({page})=>{
   let weeks=0,fail=true;
   await page.route('**/api/fares?**',async route=>{

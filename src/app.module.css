@@ -19,7 +19,7 @@
 .header nav a[aria-current]{background:#12314b;border-color:#35e7ef;color:#63f6ff;box-shadow:0 0 16px #3bf0ff38}
 .dayMain{max-width:1120px;margin:auto;padding:0 20px}
 .hero{isolation:isolate;position:relative;min-height:330px;display:flex;align-items:end;overflow:hidden;border-radius:27px 27px 0 0;background:#b9e5ff}
-.hero::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#d8efff 4%,#c3e8ff 32%,transparent 67%),linear-gradient(0deg,#b5e0fc,transparent 58%),url('/airplane.webp') right 42%/auto 118% no-repeat}
+.hero::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#123b60 3%,#123b60d9 30%,transparent 72%),linear-gradient(0deg,#123b6066,transparent 64%)}
 .heroText{padding:45px 5.5% 60px;max-width:590px}
 .eyebrow{font-size:.75rem;font-weight:800;letter-spacing:.15em;display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .eyebrow span{width:7px;height:7px;border-radius:50%;background:#1863e6}
@@ -116,9 +116,10 @@
 .day .header{max-width:none;padding:12px var(--rail);min-height:64px;background:white;border-bottom:1px solid #d4dee8}
 .day .moon{border:1px solid #708397;border-radius:8px;background:#eaf3ff}
 .dayMain{max-width:none;padding:0}
-.day .hero{min-height:192px;background:#123b60;border-radius:0;align-items:center}
-.day .hero::before{left:auto;width: min(62%,620px);background:linear-gradient(90deg,#123b6099,transparent),url('/airplane.webp') right center/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 40%)}
-.day .heroText{margin-left:var(--rail);max-width:min(64%,40rem);padding:24px 0 32px;color:white}
+.day .hero{min-height:350px;background:#123b60;border-radius:0;align-items:center}
+.day .hero::before{width:100%;background:linear-gradient(90deg,#101e35f2 0%,#123b60d9 32%,#123b6060 70%,#123b6022 100%),linear-gradient(0deg,#101e3580,transparent 58%)}
+.day .heroText{margin-left:var(--rail);max-width:min(66%,48rem);padding:36px 0 48px;color:white}
+.day .heroEyebrow{margin:0 0 13px;color:#a6f4fb;font-size:.75rem;font-weight:800;letter-spacing:.16em}
 .day .hero h1{font-size:clamp(2rem,4vw,3rem);line-height:1.09;font-weight:750}
 .day .heroText p{color:white;font-size:1rem;line-height:1.5}
 .day .dayContent{width:auto;margin:-16px var(--rail) 0}
@@ -153,13 +154,13 @@
 .day .footer{border-top:1px solid #d4dee8;padding-top:16px}
 .srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:72rem){.day{--gutter:24px}.day .searchCard{grid-template-columns:1fr}.day .primary{width:100%}}
-@media(max-width:50rem){.day{--gutter:16px}.day .searchFields{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}.day .dateField{grid-column:1/3}.day .cabinField{grid-column:3}.day .hero{min-height:140px}.day .heroText{padding:16px 0}.day .dayContent{margin-top:16px}.day .searchCard{padding:16px}.dateStrip{grid-template-columns:repeat(3,minmax(0,1fr))}.dateStrip button{padding:8px}.day .header nav a{font-size:.875rem}}
-@media(max-width:35rem){.day .searchFields label>svg{display:none}.day .heroText{max-width:72%}}
+@media(max-width:50rem){.day{--gutter:16px}.day .searchFields{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}.day .dateField{grid-column:1/3}.day .cabinField{grid-column:3}.day .hero{min-height:300px}.day .heroText{padding:28px 0}.day .dayContent{margin-top:16px}.day .searchCard{padding:16px}.dateStrip{grid-template-columns:repeat(3,minmax(0,1fr))}.dateStrip button{padding:8px}.day .header nav a{font-size:.875rem}}
+@media(max-width:35rem){.day .searchFields label>svg{display:none}.day .heroText{max-width:80%}.day .pauseSlide{right:10px;top:10px;padding:7px 9px;font-size:.82rem}}
 @media(max-width:23rem){.day{--gutter:8px}.day .searchFields{grid-template-columns:minmax(0,1fr) 44px}.day .searchFields label{grid-column:1/-1}.day .searchFields label:first-child{grid-column:1}.day .header{flex-wrap:wrap}.dateStrip{grid-template-columns:repeat(auto-fill,minmax(min(100%,5.5rem),1fr))}}
 .day .dayContent{container-type:inline-size}
 @container (max-width:38rem){.day .searchFields{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}.day .dateField{grid-column:1/3}.day .cabinField{grid-column:3}}
 @container (max-width:20rem){.day .searchFields{grid-template-columns:minmax(0,1fr) 44px}.day .searchFields label{grid-column:1/-1}.day .searchFields label:first-child{grid-column:1}}
-@media(max-width:50rem){.day .hero::before{opacity:.28}}
+@media(max-width:50rem){.day .hero::before{background:linear-gradient(0deg,#101e35eb 0%,#123b60b0 45%,#123b6020 100%),linear-gradient(90deg,#101e3590,transparent)}}
 
 .watchForm {display:grid;gap:1rem;max-width:30rem}
 .watchForm label {display:grid;gap:.35rem}
@@ -175,3 +176,15 @@
   opacity:1;color:var(--disabled-text);background:var(--disabled-bg);
   border-color:var(--control-border);cursor:default;
 }
+
+.heroImages{position:absolute;inset:0;overflow:hidden;background:#dbeeff}
+.heroImages img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1);transition:opacity var(--dur-hero-fade) linear}
+.heroImages img[data-active=true]{opacity:1}
+.heroImages img[data-running=true]{animation:kenburns calc(var(--dur-hero-hold) + var(--dur-hero-fade)) linear both;animation-play-state:running}
+.heroImages img[data-active=true]:not([data-running=true]){animation-play-state:paused}
+.heroImages span{position:absolute;z-index:2;right:12px;bottom:12px;padding:6px 9px;border-radius:6px;background:#101e35;color:white;font-size:.75rem}
+.pauseSlide{position:absolute;z-index:3;right:16px;top:16px;min-height:44px;padding:8px 12px;border:1px solid white;border-radius:8px;background:#101e35;color:white}
+.heroText{position:relative;z-index:2;color:white}
+.heroText>p:last-child{color:white}
+@keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.heroImages img{animation:none;transition:none;opacity:0}.heroImages img[data-active=true]{opacity:1}}

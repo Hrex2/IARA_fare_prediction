@@ -10,6 +10,7 @@ import s from './app.module.css';
 
 import Explain from './Explain';
 import Watches from './Watches';
+import {HeroSlideshow} from './HeroSlideshow';
 import {money,addDays,type Query,type Option} from './journey';
 type SelectionProps = {selected?:Option; select:(option:Option)=>void};
 type View = 'day' | 'week' | 'month';
@@ -86,7 +87,7 @@ function Home({config,query,change,submitted,submit,selected,select}:SelectionPr
   function row(option:Option,index:number){
     return <li key={option.optionId}><button aria-pressed={selected?.optionId===option.optionId} onClick={()=>select(option)}><OptionText option={option}/></button>{options.length>1 && (index===0?<small>Lowest estimate</small>:index===options.length-1?<small>Highest estimate</small>:null)}</li>;
   }
-  return <main className={s.dayMain}><div className={s.hero}><div className={s.heroText}><h1>Estimate your fare</h1><p>Compare domestic flight estimates and nearby departure dates.</p></div></div>
+  return <main className={s.dayMain}><HeroSlideshow><div className={s.heroText}><p className={s.heroEyebrow}>IARA · AIRFARE RESEARCH</p><h1>Find smarter flights.<br/>Understand better fares.</h1><p>Predict airfare, explore airline trends and make informed travel decisions.</p></div></HeroSlideshow>
     <div className={s.dayContent}><SearchCard query={query} config={config} change={change} submit={()=>submit(query)}/>
       <section className={s.nearby} aria-labelledby="nearby-title"><h2 id="nearby-title">Compare nearby dates</h2>
         <p>{submitted?'Lowest model estimate per departure date':'Estimate fares to compare departure dates for your journey.'}</p>
