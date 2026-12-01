@@ -1,3 +1,6 @@
+import {Card, FareBadge, Table} from './components/common/Presentation';
+import './styles/tokens.css';
+import {Button, DatePicker, Disclosure, Input, Select, Status} from './components/common/controls';
 import {StrictMode, useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowDown, ArrowRight, ArrowUp, ArrowLeftRight, CalendarDays, ChartNoAxesColumnIncreasing, Database, Dice5, FlaskConical, House, Layers, MapPin, Moon, Plane, PlaneLanding, PlaneTakeoff, Search as SearchIcon, SlidersHorizontal, Ticket} from 'lucide-react';
@@ -53,21 +56,20 @@ function SearchCard({query,config,change,submit}:{query:Query;config:Config;chan
   const field=(key:keyof Query,value:string)=>change({...query,[key]:value});
   return <form id="fare-search" className={s.searchCard} onInvalid={event=>setInvalid((event.target as HTMLInputElement).validationMessage)} onSubmit={event=>{event.preventDefault();submit();}}>
     <div className={s.searchFields}>
-      <label><PlaneTakeoff/><span>From<select ref={node=>{node?.setCustomValidity(config.cities.includes(query.origin)?'':'Choose an origin.');}} value={query.origin} onChange={e=>field('origin',e.target.value)}>{config.cities.map(city=><option key={city}>{city}</option>)}</select></span></label>
+      <label><PlaneTakeoff/><span>From<Select ref={node=>{node?.setCustomValidity(config.cities.includes(query.origin)?'':'Choose an origin.');}} value={query.origin} onChange={e=>field('origin',e.target.value)}>{config.cities.map(city=><option key={city}>{city}</option>)}</Select></span></label>
       <button className={s.swap} type="button" aria-label="Swap origin and destination" onClick={()=>change({...query,origin:query.destination,destination:query.origin})}><ArrowLeftRight size={18}/></button>
-      <label><PlaneLanding/><span>To<select ref={node=>{node?.setCustomValidity(query.origin===query.destination?'Choose two different cities.':config.cities.includes(query.destination)?'':'Choose a destination.');}} value={query.destination} onChange={e=>field('destination',e.target.value)}>{config.cities.map(city=><option key={city}>{city}</option>)}</select></span></label>
-      <label className={s.dateField}><CalendarDays/><span>Departure date<input ref={node=>{node?.setCustomValidity(!query.departure?'Choose a departure date.':query.departure<addDays(query.searched,1)||query.departure>addDays(query.searched,config.horizon)?'Choose a departure within the supported booking horizon.':'');}} type="date" required value={query.departure} min={addDays(query.searched,1)} max={addDays(query.searched,config.horizon)} onChange={e=>field('departure',e.target.value)}/></span></label>
-      <label className={s.cabinField}><Ticket/><span>Flight class<select ref={node=>{node?.setCustomValidity(config.cabins.includes(query.cabin)?'':'Choose a flight class.');}} value={query.cabin} onChange={e=>field('cabin',e.target.value)}>{config.cabins.map(cabin=><option key={cabin}>{cabin}</option>)}</select></span></label>
+      <label><PlaneLanding/><span>To<Select ref={node=>{node?.setCustomValidity(query.origin===query.destination?'Choose two different cities.':config.cities.includes(query.destination)?'':'Choose a destination.');}} value={query.destination} onChange={e=>field('destination',e.target.value)}>{config.cities.map(city=><option key={city}>{city}</option>)}</Select></span></label>
+      <label className={s.dateField}><CalendarDays/><span>Departure date<DatePicker ref={node=>{node?.setCustomValidity(!query.departure?'Choose a departure date.':query.departure<addDays(query.searched,1)||query.departure>addDays(query.searched,config.horizon)?'Choose a departure within the supported booking horizon.':'');}} required value={query.departure} min={addDays(query.searched,1)} max={addDays(query.searched,config.horizon)} onChange={e=>field('departure',e.target.value)}/></span></label>
+      <label className={s.cabinField}><Ticket/><span>Flight class<Select ref={node=>{node?.setCustomValidity(config.cabins.includes(query.cabin)?'':'Choose a flight class.');}} value={query.cabin} onChange={e=>field('cabin',e.target.value)}>{config.cabins.map(cabin=><option key={cabin}>{cabin}</option>)}</Select></span></label>
     </div>
 
-    <button className={s.primary} type="submit"><SearchIcon size={20}/>Estimate fares</button>
+    <Button className={s.primary} type="submit"><SearchIcon size={20}/>Estimate fares</Button>
     {invalid && <p className={s.fieldError} role="alert">{invalid}</p>}
     <div className={s.searchNote}><span>{query.searched===config.researchDate?"Historical replay · ":""}Search date {shortDate(query.searched)} {query.searched.slice(0,4)} · 1–{config.horizon} days ahead</span>
     <button type="button" onClick={()=>{const historical=query.searched!==config.researchDate;change({...query,searched:historical?config.researchDate:config.today,departure:historical?addDays(config.researchDate,12):config.defaultDeparture});}}>{query.searched===config.researchDate?'Use current dates':'Replay 2023 data'}</button></div>
   </form>;
 }
 
-function Status({error,children}:{error?:string;children:string}){return <p className={s.status} role={error?'alert':'status'}>{error||children}</p>;}
 function OptionList({options,choose,selected}:{options:Option[];choose?:(index:number)=>void;selected?:number}){
   return <ul className={s.options}>{options.map((option,index)=><li key={option.airline+'|'+option.flight+'|'+option.duration}>
     {choose?<button type="button" aria-pressed={selected===index} onClick={()=>choose(index)}><OptionText option={option}/></button>:<div><OptionText option={option}/></div>}
@@ -107,13 +109,13 @@ function Home({config,query,change,submitted,submit,selected,select}:SelectionPr
       </section>
       <section className={s.homeResults} aria-label="Fare results">
         <p className={s.srOnly} role="status">{submitted && day.data ? options.length+' reference options for '+shortDate(submitted.departure):''}</p>
-        {submitted && (day.error?<div role="alert">{day.error} <button onClick={()=>retryDay(n=>n+1)}>Retry day</button></div>:!day.data?<Status>Estimating fares…</Status>:<div className={s.lightPanel}>
+        {submitted && (day.error?<div role="alert">{day.error} <button onClick={()=>retryDay(n=>n+1)}>Retry day</button></div>:!day.data?<Status>Estimating fares…</Status>:<Card className={s.lightPanel}>
           <h2>{submitted.origin} → {submitted.destination}</h2><p>{new Date(submitted.departure).toLocaleDateString('en-IN',{dateStyle:'full',timeZone:'UTC'})} · {submitted.cabin}</p>
           <p>Historical reference options with no booking availability</p>
           {!options.length?<Status>No historical options for this departure. Choose another date.</Status>:<ol className={s.ranked}>{options.slice(0,3).map(row)}</ol>}
           {options.length>3 && <details key={submitted.departure} open={selected && options.slice(3).some(o=>o.optionId===selected.optionId)?true:undefined}><summary>Show all {options.length} options</summary><ol start={4} className={s.ranked}>{options.slice(3).map((option,i)=>row(option,i+3))}</ol></details>}
           {selected && <a href="#explain" onClick={()=>select(selected)}>Explain my fare</a>}
-        </div>)}
+        </Card>)}
       </section>
       <footer className={s.footer}>{modelName}<a href="#research/evaluation">How accurate are these estimates?</a></footer>
     </div></main>;
@@ -148,21 +150,21 @@ function Research({config}:{config:Config}){
     <div className={s.title}><div className={s.titleIcon}><FlaskConical size={33}/></div><div><h1>Test the model</h1><p>Held-out dataset · {modelName}</p></div></div>
     <section className={s.panel}><h2>Flight details</h2>
       <fieldset className={s.exampleControls} disabled={pending||randomLoading}>
-        <label>Evaluation partition<select value={partition} onChange={e=>{setPartition(e.target.value);setPicked(undefined);setRandom(null);clear();}}><option value="interpolation">Interpolation · 1–40 days</option><option value="extrapolation">Extrapolation · 41–50 days</option></select></label>
-        <form className={s.filter} onSubmit={e=>{e.preventDefault();setFilter(query);setPicked(undefined);setRandom(null);clear();}}><label>Find an example<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Row ID, city or flight code"/></label><button type="submit" aria-label="Find examples"><SearchIcon size={19}/></button></form>
-        <label>Held-out example<select value={random?'random':example?.id??''} onChange={e=>{setRandom(null);setPicked(Number(e.target.value));clear();}}>{random&&<option value="random">Random · #{random.id} · {random.flight}</option>}{!list.data?.length&&<option value="">{list.data?'No matching examples':'Loading examples…'}</option>}{list.data?.map(item=><option key={item.id} value={item.id}>#{item.id} · {item.flight} · {item.origin} to {item.destination}</option>)}</select></label>
+        <label>Evaluation partition<Select value={partition} onChange={e=>{setPartition(e.target.value);setPicked(undefined);setRandom(null);clear();}}><option value="interpolation">Interpolation · 1–40 days</option><option value="extrapolation">Extrapolation · 41–50 days</option></Select></label>
+        <form className={s.filter} onSubmit={e=>{e.preventDefault();setFilter(query);setPicked(undefined);setRandom(null);clear();}}><label>Find an example<Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Row ID, city or flight code"/></label><button type="submit" aria-label="Find examples"><SearchIcon size={19}/></button></form>
+        <label>Held-out example<Select value={random?'random':example?.id??''} onChange={e=>{setRandom(null);setPicked(Number(e.target.value));clear();}}>{random&&<option value="random">Random · #{random.id} · {random.flight}</option>}{!list.data?.length&&<option value="">{list.data?'No matching examples':'Loading examples…'}</option>}{list.data?.map(item=><option key={item.id} value={item.id}>#{item.id} · {item.flight} · {item.origin} to {item.destination}</option>)}</Select></label>
         <button type="button" onClick={chooseRandom}><Dice5 size={18}/>{randomLoading?'Choosing…':'Random example'}</button>
       </fieldset>
       {example&&<div className={s.exampleInfo}><strong><Plane size={18}/> {example.origin} <ArrowRight size={16}/> {example.destination}</strong><span>{example.airline} · {example.flight} · {example.cabin}</span><small>{shortDate(example.departure)} {example.departure.slice(0,4)} · {example.days} {example.days===1?"day":"days"} ahead · {example.duration} h</small></div>}
-      <button type="button" className={s.primary} disabled={!example||pending||randomLoading} onClick={reveal}>{pending?'Predicting…':'Predict and reveal'}</button>
+      <Button type="button" className={s.primary} disabled={!example||pending||randomLoading} onClick={reveal}>{pending?'Predicting…':'Predict and reveal'}</Button>
       {(list.error||error)&&<Status error={error||list.error}>Unable to load examples.</Status>}
     </section>
     {revealed&&<section className={s.panel} aria-live="polite"><div className={s.resultRow}><span><Layers size={21}/> Predicted fare</span><strong className={s.accent}>{money(revealed.prediction)}</strong></div><div className={s.resultRow}><span><Ticket size={21}/> Recorded dataset fare</span><strong>{money(revealed.recorded)}</strong></div><p className={s.difference}>{revealed.difference===0?'Estimate matched the recorded fare':money(Math.abs(revealed.difference))+(revealed.difference>0?' above':' below')+' the recorded fare'}</p><small>{modelName} · Held-out {partition} · Example #{example?.id}</small></section>}
     {metric&&<section className={s.metricPanel}><div><small>Full {partition} MAE</small><strong>{money(metric.MAE)}</strong></div><div><small>Held-out examples</small><strong>{metric.records.toLocaleString('en-IN')}</strong></div></section>}
     <div className={s.researchDetails}>
-      <details><summary><Database size={21}/> Dataset coverage</summary><p>The original India dataset was observed on 15 January 2023. The reconstructed Stage 3 dataset contains 445,366 records. The app catalog uses in-range validation, calibration, and interpolation records across {config.cities.length} cities and {config.cabins.length} cabins.</p></details>
-      <details><summary><SlidersHorizontal size={21}/> Model inputs</summary><p>{config.features.join(', ')}. The saved pipeline one-hot encodes categories with unknown-category handling and passes numeric features through. The Random Forest outputs fares directly in INR.</p></details>
-      <details open={location.hash==='#research/evaluation'?true:undefined} ref={node=>{if(node && location.hash==='#research/evaluation')node.scrollIntoView();}}><summary><ChartNoAxesColumnIncreasing size={21}/> Evaluation results</summary><div className={s.metricTable}><table><thead><tr><th>Held-out set</th><th>Rows</th><th>MAE</th><th>RMSE</th><th>R²</th><th>MAPE</th></tr></thead><tbody>{config.metrics.map(item=><tr key={item.partition}><th>{item.partition}</th><td>{item.records.toLocaleString('en-IN')}</td><td>{money(item.MAE)}</td><td>{money(item.RMSE)}</td><td>{item.R2.toFixed(3)}</td><td>{item.MAPE_pct.toFixed(2)}%</td></tr>)}</tbody></table></div></details>
+      <Disclosure heading={<><Database size={21}/> Dataset coverage</>}><p>The original India dataset was observed on 15 January 2023. The reconstructed Stage 3 dataset contains 445,366 records. The app catalog uses in-range validation, calibration, and interpolation records across {config.cities.length} cities and {config.cabins.length} cabins.</p></Disclosure>
+      <Disclosure heading={<><SlidersHorizontal size={21}/> Model inputs</>}><p>{config.features.join(', ')}. The saved pipeline one-hot encodes categories with unknown-category handling and passes numeric features through. The Random Forest outputs fares directly in INR.</p></Disclosure>
+      <details open={location.hash==='#research/evaluation'?true:undefined} ref={node=>{if(node && location.hash==='#research/evaluation')node.scrollIntoView();}}><summary><ChartNoAxesColumnIncreasing size={21}/> Evaluation results</summary><Table className={s.metricTable} label="Held-out evaluation metrics"><thead><tr><th>Held-out set</th><th>Rows</th><th>MAE</th><th>RMSE</th><th>R²</th><th>MAPE</th></tr></thead><tbody>{config.metrics.map(item=><tr key={item.partition}><th>{item.partition}</th><td>{item.records.toLocaleString('en-IN')}</td><td>{money(item.MAE)}</td><td>{money(item.RMSE)}</td><td>{item.R2.toFixed(3)}</td><td>{item.MAPE_pct.toFixed(2)}%</td></tr>)}</tbody></Table></details>
       <details id="findings"><summary><FlaskConical size={21}/> Findings</summary><p>In the same Stage 3 run, adding duration and airline to the five search-level features reduced interpolation MAE from {money(5435.991698275155)} to {money(3786.9305272879296)}. The group-disjoint evaluation is retrospective and based on one observation date. Differences between dates in Explore are model estimates using the same search date, route and cabin.</p></details>
     </div>
   </main>;
@@ -198,12 +200,12 @@ function Explore({query,change,historical,selected,select}:SelectionProps & {his
     <div className={s.exploreGrid}>
       <section className={s.panel}><div className={s.segment} aria-label="Exploration mode"><button aria-pressed={mode==='route'} onClick={()=>setMode('route')}><Plane size={16}/>Route</button><button aria-pressed={mode==='flight'} onClick={()=>setMode('flight')}><Ticket size={16}/>{options.length>0&&options.every(item=>!item.flight)?'Airline':'Flight'}</button></div>
         <RouteMap query={query}/>
-        <p className={s.muted}>Historical reference options · Search date {shortDate(query.searched)} {query.searched.slice(0,4)}</p>
+        <p className={s.muted}><FareBadge kind="historical"/> · Search date {shortDate(query.searched)} {query.searched.slice(0,4)}</p>
       </section>
       <div className={s.exploreStack}>
         <section className={s.panel}><div className={s.panelHeading}><h2>Price comparison</h2><small>{shortDate(query.departure)}</small></div>
           {result.error||!result.data?<Status error={result.error}>Loading fare estimates…</Status>:!option?<Status>No reference options for this departure date.</Status>:<>
-            <div className={s.compare}><div><span><Layers size={18}/> IARA estimate</span><strong>{money(option.fare)}</strong><small>{mode==='route'?'Lowest for this route':option.airline+(option.flight?' · '+option.flight:'')}</small></div><div><span><span className={s.google}>G</span> Google Flights</span><strong aria-label="Observed Google Flights fare">{quote.data?money(quote.data.fare):''}</strong>{quote.data?<small>{quote.data.source} · {new Date(quote.data.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</small>:historical?<small>Historical search · no archived quote</small>:<a href={flightLink} target="_blank" rel="noreferrer">Check on Google Flights</a>}</div></div>
+            <div className={s.compare}><div><FareBadge kind="estimate"/><strong>{money(option.fare)}</strong><small>{mode==='route'?'Lowest for this route':option.airline+(option.flight?' · '+option.flight:'')}</small></div><div><span><span className={s.google}>G</span> Google Flights</span><strong aria-label="Observed Google Flights fare">{quote.data?money(quote.data.fare):''}</strong>{quote.data?<small><FareBadge kind="verified"/> {quote.data.source} · {new Date(quote.data.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</small>:historical?<small>Historical search · no archived quote</small>:<a href={flightLink} target="_blank" rel="noreferrer">Check on Google Flights</a>}</div></div>
             <a href="#explain" onClick={()=>select(option)}>Explain my fare</a>
             {quote.data&&<p>Estimate minus observed fare <strong>{money(option.fare-quote.data.fare)}</strong></p>}
           </>}
