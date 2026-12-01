@@ -90,7 +90,7 @@ Requires Docker Desktop. From the repository root:
 
 ```powershell
 docker build -t iara:local .
-docker run --rm -p 8000:10000 -e PORT=10000 -e IARA_ENV=production -e IARA_OBSERVATIONS_DB=/tmp/iara-observations.sqlite3 iara:local
+docker run --rm -p 8000:10000 -e PORT=10000 -e IARA_ENV=production -e IARA_PUBLIC_DEMO=true -e IARA_RATE_LIMIT_ENABLED=true -e IARA_OBSERVATIONS_DB=/tmp/iara-observations.sqlite3 iara:local
 ```
 
 Verify `http://127.0.0.1:8000/api/health`, then `http://127.0.0.1:8000/` and `/api/config`. The `/tmp` database in this smoke command is disposable. Render config instead mounts a persistent disk at `/var/data`.

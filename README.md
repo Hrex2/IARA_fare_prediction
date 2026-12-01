@@ -242,3 +242,5 @@ The API has a liveness/readiness endpoint at `/api/health`. Set `IARA_ENV=produc
 
 The Explain my fare page offers the saved Stage 3 L7 pipeline, the held-out interpolation CSV, a Colab notebook, and a ZIP bundle. Provenance, exact feature order, pickle safety, and rebuild instructions are in [docs/research/model-artifacts.md](docs/research/model-artifacts.md). The CSV is held-out archive data, not the model's missing training dataset.
 
+
+Public demo release preparation, route classifications, rate limits and manual recovery steps are documented in [docs/deployment/public-demo-checklist.md](docs/deployment/public-demo-checklist.md).
