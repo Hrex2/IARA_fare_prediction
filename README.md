@@ -90,6 +90,10 @@ $env:Path = (Resolve-Path .\.venv\Scripts).Path + ';' + $env:Path
 npm.cmd run test:browser
 ```
 
+## Deployment preparation
+
+The app has a single-origin Docker deployment blueprint for Render. See the [deployment guide](docs/deployment.md) for architecture tradeoffs, environment settings, local container commands, health checks, and manual deployment steps. No hosted service is created or deployed by this repository configuration.
+
 ## Local fixture observation history
 
 From a fresh checkout of the Phase 1 branch, use Python 3.12 in PowerShell:

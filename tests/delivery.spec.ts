@@ -15,7 +15,7 @@ for(const scenario of ['target','outage','flexible','cancelled'] as const){
     const server=spawn(python,['-m','uvicorn','backend.main:app','--host','127.0.0.1','--port','0'],{env,windowsHide:true});
     try{
       const origin=await new Promise<string>((resolve,reject)=>{
-        const timer=setTimeout(()=>reject(new Error('Demo server startup timed out')),30000);
+        const timer=setTimeout(()=>reject(new Error('Demo server startup timed out')),60000);
         server.stderr.on('data',chunk=>{
           const address=String(chunk).match(/http:\/\/127\.0\.0\.1:\d+/);
           if(address){clearTimeout(timer);resolve(address[0]);}

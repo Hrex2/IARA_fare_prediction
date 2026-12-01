@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: iara
+    runtime: docker
+    plan: starter
+    autoDeploy: false
+    healthCheckPath: /api/health
+    disk:
+      name: iara-observations
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: IARA_ENV
+        value: production
+      - key: IARA_LOG_LEVEL
+        value: INFO
+      - key: IARA_OBSERVATIONS_DB
+        value: /var/data/observations.sqlite3
+      - key: IARA_CORS_ORIGINS
+        value: ""
+      - key: IARA_GOOGLE_FLIGHTS_QUOTE_URL
+        sync: false
+      - key: IARA_GOOGLE_FLIGHTS_QUOTE_TOKEN
+        sync: false
+      - key: IARA_GOOGLE_FLIGHTS_FARE_BASIS
+        sync: false
