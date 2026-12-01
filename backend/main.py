@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from starlette.exceptions import HTTPException as StaticError
 
 from . import research as r
 from .attributions import router as attribution_router
@@ -92,4 +94,22 @@ def reveal(row_id: int, partition: Partition = "interpolation"):
 
 dist = Path(__file__).resolve().parents[1] / "dist"
 if dist.is_dir():
-    app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+    def frontend_entry():
+        return FileResponse(dist / "index.html")
+
+    for path in ("/explore", "/research", "/research/paper", "/explain", "/watches"):
+        app.add_api_route(path, frontend_entry, methods=["GET"], include_in_schema=False)
+
+    class FrontendFiles(StaticFiles):
+        async def get_response(self, path, scope):
+            try:
+                return await super().get_response(path, scope)
+            except StaticError as exc:
+                accepts = dict(scope["headers"]).get(b"accept", b"")
+                if (exc.status_code == 404 and b"text/html" in accepts
+                        and scope["path"].lstrip("/").split("/")[0] not in {"api", "assets"}
+                        and not Path(path).suffix):
+                    return FileResponse(dist / "index.html", status_code=404)
+                raise
+
+    app.mount("/", FrontendFiles(directory=dist, html=True), name="frontend")

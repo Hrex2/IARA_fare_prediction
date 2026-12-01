@@ -19,6 +19,7 @@ export function useDocumentVisible() {
 type Duration = '--dur-instant' | '--dur-fast' | '--dur-base' | '--dur-slow' | '--dur-hero-hold' | '--dur-hero-fade' | '--stagger';
 export function motionMs(token: Duration) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  if (!/^\d+(\.\d+)?ms$/.test(value)) throw new Error('Expected milliseconds for '+token);
-  return Number.parseFloat(value);
+  const match = /^([0-9]*\.?[0-9]+)(ms|s)$/.exec(value);
+  if (!match) throw new Error('Invalid CSS duration for '+token);
+  return Number(match[1]) * (match[2] === 's' ? 1000 : 1);
 }

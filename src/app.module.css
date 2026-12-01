@@ -57,7 +57,7 @@
 .titleIcon{display:grid;place-items:center;width:52px;height:52px;border:1px solid #285677;border-radius:14px;color:#52f1f8;background:#15304a}
 .panel,.metricPanel,.researchDetails details{border:1px solid #2a4564;border-radius:16px;background:linear-gradient(145deg,#142841ee,#0d1a2dee);padding:17px;margin:0 0 13px}
 .panel h2,.lightPanel h2{font-size:1.23rem;font-weight:800}
-.panel small,.researchDetails p,.metricPanel small,.muted{color:#b4c8df}
+.panel small,.researchDetails p,.metricPanel small,.muted{color:var(--night-secondary)}
 .night .primary{background:linear-gradient(180deg,#79fbff,#25dbe8);color:#061629;box-shadow:0 0 16px #4ae8ff25}
 .exampleControls{padding:0;margin:14px 0 0;border:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-items:end}
 .exampleControls label{display:grid;gap:5px;font-size:.86rem;color:#bfd3e8;min-width:0}
@@ -170,3 +170,8 @@
 .day :is(button,a,summary),.night :is(button,a,summary) {min-block-size:var(--target)}
 .day a,.night a {display:inline-flex;align-items:center}
 :global(code),:global(pre) {font-family:var(--font-mono)}
+
+:is(.day,.night) :is(button,input,select):disabled {
+  opacity:1;color:var(--disabled-text);background:var(--disabled-bg);
+  border-color:var(--control-border);cursor:default;
+}

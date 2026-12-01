@@ -17,6 +17,9 @@
   --control-border: #667588;
   --text: var(--navy-900);
   --text-secondary: #566275;
+  --disabled-text: #49566a;
+  --disabled-bg: #e3e8ef;
+  --night-secondary: #b4c8df;
   --success: #16a675;
   --warning: #e5a13a;
   --error: #d94b4b;
@@ -50,6 +53,7 @@
   --focus-color: var(--cyan-700);
   --dur-instant: 80ms;
   --dur-fast: 150ms;
+  --dur-page-exit: 100ms;
   --dur-base: 250ms;
   --dur-slow: 400ms;
   --dur-hero-hold: 7000ms;
@@ -62,7 +66,7 @@
 :focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --dur-instant: 0ms; --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms;
+    --dur-page-exit: 0ms; --dur-instant: 0ms; --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms;
     --dur-hero-hold: 0ms; --dur-hero-fade: 0ms; --stagger: 0ms;
   }
   *, *::before, *::after {

@@ -1,3 +1,5 @@
+import {Content, Footer, Header, Missing, Paper, ResearchNav} from './shell/Shell';
+import {useRoute} from './shell/navigation';
 import {Card, FareBadge, Table} from './components/common/Presentation';
 import './styles/tokens.css';
 import {Button, DatePicker, Disclosure, Input, Select, Status} from './components/common/controls';
@@ -10,7 +12,6 @@ import Explain from './Explain';
 import Watches from './Watches';
 import {money,addDays,type Query,type Option} from './journey';
 type SelectionProps = {selected?:Option; select:(option:Option)=>void};
-type Page = 'explain' | 'watches' | 'home' | 'explore' | 'research';
 type View = 'day' | 'week' | 'month';
 type Fares = {options:Option[]; days:{date:string;fare:number|null}[]; daysLeft:number};
 type Metric = {partition:string; records:number; MAE:number; RMSE:number; R2:number; MAPE_pct:number};
@@ -20,7 +21,6 @@ type Reveal = {prediction:number; recorded:number; difference:number};
 type Quote = {fare:number; source:string; observedAt:string};
 const modelName = 'Stage 3 · L7 Random Forest';
 const shortDate = (value:string) => !value ? '' : new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value));
-function currentPage():Page {const value=location.hash.slice(1).split('/')[0];return value==='explain'||value==='watches'||value==='research'||value==='explore'?value:'home';}
 function url(path:string, query:Record<string,string>){return '/api/'+path+'?'+new URLSearchParams(query);}
 async function request<T>(path:string, signal?:AbortSignal, method='GET'):Promise<T>{
   const response=await fetch(path,{signal,method});
@@ -38,16 +38,6 @@ function useResource<T>(path:string|null, attempt=0, cache?:Map<string,T>){
     return ()=>controller.abort();
   },[path,attempt,cache]);
   return state.path===path?state:{path};
-}
-
-function Navigation({page}:{page:Page}){
-  return <header className={s.header}><a href="#home" className={s.brand}><Plane size={31} fill="currentColor"/> IARA</a>
-    {page==='home'?<nav aria-label="Main navigation"><a href="#watches">Watches</a><a href="#research">Research</a><a className={s.moon} href="#explore" title="Explore fares" onClick={event=>{
-      const form=document.querySelector<HTMLFormElement>("#fare-search");
-      if(!form?.reportValidity()) event.preventDefault();
-    }}><Moon size={17}/> <span>Explore</span></a></nav>:
-      <nav aria-label="Main navigation"><a aria-current={page==='explore'?'page':undefined} href="#explore">Explore Fares</a><a aria-current={page==='research'?'page':undefined} href="#research">Research</a><a className={s.homeLink} href="#home"><House size={17}/> Home</a></nav>}
-  </header>;
 }
 
 function SearchCard({query,config,change,submit}:{query:Query;config:Config;change:(value:Query)=>void;submit:()=>void}){
@@ -114,10 +104,10 @@ function Home({config,query,change,submitted,submit,selected,select}:SelectionPr
           <p>Historical reference options with no booking availability</p>
           {!options.length?<Status>No historical options for this departure. Choose another date.</Status>:<ol className={s.ranked}>{options.slice(0,3).map(row)}</ol>}
           {options.length>3 && <details key={submitted.departure} open={selected && options.slice(3).some(o=>o.optionId===selected.optionId)?true:undefined}><summary>Show all {options.length} options</summary><ol start={4} className={s.ranked}>{options.slice(3).map((option,i)=>row(option,i+3))}</ol></details>}
-          {selected && <a href="#explain" onClick={()=>select(selected)}>Explain my fare</a>}
+          {selected && <a href="/explain" onClick={()=>select(selected)}>Explain my fare</a>}
         </Card>)}
       </section>
-      <footer className={s.footer}>{modelName}<a href="#research/evaluation">How accurate are these estimates?</a></footer>
+      <div className={s.footer}>{modelName}<a href="/research#evaluation">How accurate are these estimates?</a></div>
     </div></main>;
 }
 
@@ -164,7 +154,7 @@ function Research({config}:{config:Config}){
     <div className={s.researchDetails}>
       <Disclosure heading={<><Database size={21}/> Dataset coverage</>}><p>The original India dataset was observed on 15 January 2023. The reconstructed Stage 3 dataset contains 445,366 records. The app catalog uses in-range validation, calibration, and interpolation records across {config.cities.length} cities and {config.cabins.length} cabins.</p></Disclosure>
       <Disclosure heading={<><SlidersHorizontal size={21}/> Model inputs</>}><p>{config.features.join(', ')}. The saved pipeline one-hot encodes categories with unknown-category handling and passes numeric features through. The Random Forest outputs fares directly in INR.</p></Disclosure>
-      <details open={location.hash==='#research/evaluation'?true:undefined} ref={node=>{if(node && location.hash==='#research/evaluation')node.scrollIntoView();}}><summary><ChartNoAxesColumnIncreasing size={21}/> Evaluation results</summary><Table className={s.metricTable} label="Held-out evaluation metrics"><thead><tr><th>Held-out set</th><th>Rows</th><th>MAE</th><th>RMSE</th><th>R²</th><th>MAPE</th></tr></thead><tbody>{config.metrics.map(item=><tr key={item.partition}><th>{item.partition}</th><td>{item.records.toLocaleString('en-IN')}</td><td>{money(item.MAE)}</td><td>{money(item.RMSE)}</td><td>{item.R2.toFixed(3)}</td><td>{item.MAPE_pct.toFixed(2)}%</td></tr>)}</tbody></Table></details>
+      <details id="evaluation" open={location.hash==='#evaluation'?true:undefined}><summary><ChartNoAxesColumnIncreasing size={21}/> Evaluation results</summary><Table className={s.metricTable} label="Held-out evaluation metrics"><thead><tr><th>Held-out set</th><th>Rows</th><th>MAE</th><th>RMSE</th><th>R²</th><th>MAPE</th></tr></thead><tbody>{config.metrics.map(item=><tr key={item.partition}><th>{item.partition}</th><td>{item.records.toLocaleString('en-IN')}</td><td>{money(item.MAE)}</td><td>{money(item.RMSE)}</td><td>{item.R2.toFixed(3)}</td><td>{item.MAPE_pct.toFixed(2)}%</td></tr>)}</tbody></Table></details>
       <details id="findings"><summary><FlaskConical size={21}/> Findings</summary><p>In the same Stage 3 run, adding duration and airline to the five search-level features reduced interpolation MAE from {money(5435.991698275155)} to {money(3786.9305272879296)}. The group-disjoint evaluation is retrospective and based on one observation date. Differences between dates in Explore are model estimates using the same search date, route and cabin.</p></details>
     </div>
   </main>;
@@ -206,7 +196,7 @@ function Explore({query,change,historical,selected,select}:SelectionProps & {his
         <section className={s.panel}><div className={s.panelHeading}><h2>Price comparison</h2><small>{shortDate(query.departure)}</small></div>
           {result.error||!result.data?<Status error={result.error}>Loading fare estimates…</Status>:!option?<Status>No reference options for this departure date.</Status>:<>
             <div className={s.compare}><div><FareBadge kind="estimate"/><strong>{money(option.fare)}</strong><small>{mode==='route'?'Lowest for this route':option.airline+(option.flight?' · '+option.flight:'')}</small></div><div><span><span className={s.google}>G</span> Google Flights</span><strong aria-label="Observed Google Flights fare">{quote.data?money(quote.data.fare):''}</strong>{quote.data?<small><FareBadge kind="verified"/> {quote.data.source} · {new Date(quote.data.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</small>:historical?<small>Historical search · no archived quote</small>:<a href={flightLink} target="_blank" rel="noreferrer">Check on Google Flights</a>}</div></div>
-            <a href="#explain" onClick={()=>select(option)}>Explain my fare</a>
+            <a href="/explain" onClick={()=>select(option)}>Explain my fare</a>
             {quote.data&&<p>Estimate minus observed fare <strong>{money(option.fare-quote.data.fare)}</strong></p>}
           </>}
         </section>
@@ -219,24 +209,35 @@ function Explore({query,change,historical,selected,select}:SelectionProps & {his
         </section>
       </div>
     </div>
-    <footer className={s.footer}><a href="#research">Research findings and model evaluation</a><a href="#home">Edit your search</a></footer>
+    <div className={s.footer}><a href="/research">Research findings and model evaluation</a><a href="/">Edit your search</a></div>
   </main>;
 }
 
 function App(){
-  const config=useResource<Config>('/api/config');
-  const [page,setPage]=useState(currentPage);
+  const {route,follow}=useRoute();
+  const [attempt,retry]=useState(0);
+  const [online,setOnline]=useState(navigator.onLine);
+  useEffect(()=>{
+    const update=()=>{setOnline(navigator.onLine);if(navigator.onLine)retry(i=>i+1);};
+    window.addEventListener('online',update);window.addEventListener('offline',update);
+    return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};
+  },[]);
+  const config=useResource<Config>(route.path==='missing'||route.path==='/research/paper'?null:'/api/config',attempt);
+  const page=route.path;
   const [selection,setSelection]=useState<{option:Option;from:'home'|'explore'}>();
   const [draft,setDraft]=useState<Query|null>(null);
   const [submitted,setSubmitted]=useState<Query|null>(null);
-  useEffect(()=>{const listener=()=>{setPage(currentPage());window.scrollTo(0,0);};window.addEventListener('hashchange',listener);return()=>window.removeEventListener('hashchange',listener);},[]);
   const initial:Query|null=config.data?{origin:'Delhi',destination:'Mumbai',cabin:'Economy',searched:config.data.today,departure:config.data.defaultDeparture}:null;
   const query=draft??initial;
   const search=submitted??query;
-  return <div className={page==='home'?s.day:s.night}><Navigation page={page}/>
-    {!config.data||!query||!search?<main className={s.nightMain}><Status error={config.error}>Loading research data…</Status></main>:
-      page==='watches'?<Watches option={selection?.option} query={search}/>:page==='explain'?<Explain option={selection?.option} query={search} from={selection?.from??'home'} horizon={config.data.horizon}/>:page==='home'?<Home selected={selection?.option} select={option=>setSelection({option,from:'home'})} config={config.data} query={query} change={value=>{setSelection(undefined);setDraft(value);setSubmitted(null);}} submitted={submitted} submit={setSubmitted}/>:
-      page==='research'?<Research config={config.data}/>:<Explore selected={selection?.option} select={option=>setSelection({option,from:'explore'})} historical={search.searched===config.data.researchDate} query={search} change={value=>{setSelection(undefined);setDraft(value);setSubmitted(value);}}/>}
+  return <div onClick={follow} className={page==='/'?s.day:s.night}><Header route={route}/>
+    {page.startsWith('/research')&&<ResearchNav paper={page==='/research/paper'}/>}
+    {!online&&<p role="status">You are offline. Reconnect to load new fares.</p>}
+    <Content route={route} ready={!!config.data||!!config.error||page==='missing'||page==='/research/paper'}>
+    {page==='missing'?<Missing/>:page==='/research/paper'?<Paper/>:!config.data||!query||!search?<main className={s.nightMain}><Status error={config.error}>Loading research data…</Status>{config.error&&<button onClick={()=>retry(i=>i+1)}>Retry connection</button>}</main>:
+      page==='/watches'?<Watches option={selection?.option} query={search}/>:page==='/explain'?<Explain option={selection?.option} query={search} from={selection?.from??'home'} horizon={config.data.horizon}/>:page==='/'?<Home selected={selection?.option} select={option=>setSelection({option,from:'home'})} config={config.data} query={query} change={value=>{setSelection(undefined);setDraft(value);setSubmitted(null);}} submitted={submitted} submit={setSubmitted}/>:
+      page==='/research'?<Research config={config.data}/>:<Explore selected={selection?.option} select={option=>setSelection({option,from:'explore'})} historical={search.searched===config.data.researchDate} query={search} change={value=>{setSelection(undefined);setDraft(value);setSubmitted(value);}}/>}
+    </Content><Footer/>
   </div>;
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><App/></StrictMode>);

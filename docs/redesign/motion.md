@@ -38,3 +38,15 @@ Use the project's Python 3.12 environment on PATH. Run `npm.cmd ci`, `npm.cmd ru
 The IEEE manuscript was not located in the integrated checkout, supplied template ZIP, or the local IARA research archives inspected. The Stage 8C IEEE primary-results table, generic conference template and WeatherGuard manuscripts are separate artifacts. No paper content has been imported.
 
 Phase 1 results: 54 backend tests passed (one Starlette deprecation warning), TypeScript and Vite production build passed, and 19 Chromium tests passed, including all 14 inherited cases. The five new cases cover centered and edge dialog keyboard operation, live motion and visibility preferences, reduced-motion search validation, and 13 palette pairs.
+
+## Phase 2 contrast extension
+
+The three provenance pairs above measure 4.85:1 (model), 5.20:1 (historical) and 5.53:1 (verified). Secondary text on white measures 6.18:1 and on the pale page 5.75:1. Disabled form controls now use an opaque foreground and background in both themes, avoiding dependence on the surface under the control. We target 4.5:1 for disabled labels and 3:1 for control edges even though inactive controls are exempt from the WCAG minimum.
+
+| Use | Colors | Ratio |
+|---|---|---:|
+| Day focus on white | #0b7285 / #ffffff | 5.59:1 |
+| Shell focus on navy | #19bbd0 / #101e35 | 7.20:1 |
+| Secondary text on navy | #b4c8df / #101e35 | 9.74:1 |
+| Disabled text on disabled surface | #49566a / #e3e8ef | 6.04:1 |
+| Disabled control edge on disabled surface | #667588 / #e3e8ef | 3.82:1 |
