@@ -2,8 +2,9 @@ services:
   - type: web
     name: iara
     runtime: docker
-    plan: starter
-    autoDeploy: false
+    plan: 0.5c-512mb
+    region: singapore
+    autoDeployTrigger: 'off'
     healthCheckPath: /api/health
     disk:
       name: iara-observations

@@ -1,6 +1,6 @@
 # IARA deployment preparation
 
-This repository is prepared for a **single-origin Render Docker web service**. FastAPI serves the built Vite application and `/api` on the same host. This matches the app's relative API URLs and avoids cross-origin requests for the recommended deployment. `render.yaml` sets `autoDeploy: false`; no deployment has been created or triggered.
+This repository is prepared for a **single-origin Render Docker web service**. FastAPI serves the built Vite application and `/api` on the same host. This matches the app's relative API URLs and avoids cross-origin requests for the recommended deployment. `render.yaml` sets `autoDeployTrigger: off`; no deployment has been created or triggered.
 
 ## Why this architecture
 
@@ -11,7 +11,17 @@ This repository is prepared for a **single-origin Render Docker web service**. F
 | Netlify frontend + separate FastAPI | Also suitable for static Vite assets, but requires the same API-base, CORS, and separate backend setup. |
 | Railway Docker service | Technically compatible with the Docker image and persistent volumes, but does not simplify this single-origin setup over Render. |
 
-Render pricing changes. The current [Render pricing page](https://render.com/pricing) lists persistent disks separately at $0.25/GB/month; web-service compute is an additional charge, so verify current plans before creating a service. Render documents that the default filesystem is ephemeral and a persistent disk is available to one instance only ([disk docs](https://render.com/docs/disks), [Docker docs](https://render.com/docs/docker)). Vercel and Netlify document Vite static deployments at [Vercel](https://vercel.com/docs/frameworks/frontend/vite) and [Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/). Railway pricing and volume terms should also be checked directly before choosing it.
+As checked 1 December 2026, Render lists the `0.5c-512mb` compute plan at $7/month and persistent disks at $0.25/GB/month, making the declared 1 GB disk an indicated $0.25/month extra (about $7.25/month before tax, usage, or snapshot storage). Current pricing separately lists snapshot storage at $0.08/GB/month. Singapore is the closest currently listed Render region to India. Confirm region and plan availability in your account before creating a service; region cannot be changed on an existing service. Render documents that the default filesystem is ephemeral, a persistent disk is available to one instance only, prevents multi-instance scaling, and causes a short interruption on deploy. Disks receive automatic daily snapshots retained for seven days; full-disk restoration loses later writes, so retain an independently verified SQLite backup ([pricing](https://render.com/pricing), [regions](https://render.com/docs/regions), [disk and snapshots docs](https://render.com/docs/disks)). Vercel and Netlify document Vite static deployments at [Vercel](https://vercel.com/docs/frameworks/frontend/vite) and [Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/). Railway pricing and volume terms should also be checked directly before choosing it.
+
+## Final configuration and security review
+
+- The Docker build uses Node 22 to produce `dist`, then Python 3.12 to install runtime requirements, migrate SQLite at container start, and run one Uvicorn worker on Render's `PORT`. A disposable local container constrained to the declared 512 MiB and 0.5 CPU completed fare search, booking-time comparison, SHAP, and LIME requests; Docker reported 244.1 MiB after the requests. This is a smoke measurement, not sustained or concurrent load testing. `.dockerignore` excludes caches, local databases, `.env` files, notebooks, and source archives while keeping the trusted Stage 3 model bundle and the frontend readiness JSON needed at build time.
+- `/api/health` is the declared health-check route. FastAPI lifespan loads catalog, metrics, and model before the app accepts traffic. `IARA_ENV=production` disables `/api/docs` and `/api/openapi.json`; unexpected errors return generic text and log only request path plus exception type. Same-origin deployment leaves CORS empty; any split origin must be added as an exact HTTPS origin.
+- `IARA_OBSERVATIONS_DB` points inside the disk at `/var/data`. The web service remains single-instance. Render disks are not visible to separate services or one-off jobs and prevent zero-downtime deploys. Render provides daily full-disk snapshots, but the current setup has no IARA-managed scheduled backup, off-host copy, or watch worker. Snapshot restore rolls the entire disk back and can lose post-snapshot writes.
+- The latest Python audit is in [dependency-security.md](operations/dependency-security.md). A tested SQLite backup/restore procedure is in [sqlite-backup-restore.md](operations/sqlite-backup-restore.md). Authentication and notification decisions are recorded in [authentication-decision.md](architecture/authentication-decision.md) and [fare-watch-notifications.md](architecture/fare-watch-notifications.md).
+- `.env.example` contains no credentials. Actual `.env` variants are ignored. Provider tokens belong only in server-side secret settings. The application does not load dotenv files automatically.
+
+Render's official Blueprint reference documents Docker runtime, environment variables, persistent disks, and `autoDeployTrigger: off` ([Blueprint reference](https://render.com/docs/blueprint-spec)). The local YAML syntax and documented plan, region, disk, and auto-deploy values were checked locally. The Render CLI validator was not installed or run, and the API validator requires a workspace ID and authenticated account; mark platform validation **BLOCKED** until it is run with authorized access. No service was created or synced.
 
 ## Required accounts and access
 
@@ -36,11 +46,12 @@ Copy [.env.example](../.env.example) for reference. The application intentionall
 
 ## Local setup and checks
 
-From PowerShell in the repository root:
+From PowerShell in the repository root, install the development/test dependency set:
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install --upgrade pip==26.3
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 npm.cmd ci
 npm.cmd run build
 .\.venv\Scripts\python.exe -m pytest -q
@@ -78,12 +89,12 @@ Verify `http://127.0.0.1:8000/api/health`, then `http://127.0.0.1:8000/` and `/a
 
 1. Create a Render account and connect the `Hrex2/IARA_fare_prediction` GitHub repository.
 2. Choose **New → Blueprint** and select this repository. Render reads `render.yaml` and builds from the root `Dockerfile`.
-3. Review the selected region, service plan, and 1 GB persistent disk. The disk is required to keep local observation and watch history across restarts; it also means the service must remain a single instance.
+3. Review `region: singapore`, the `0.5c-512mb` plan, and the 1 GB persistent disk. Current listed compute plus disk is about $7.25/month before tax/usage; account and region availability must be confirmed. The disk is required to keep observation/watch history across restarts, but the service must remain one instance and deploys have a short interruption.
 4. Keep `IARA_CORS_ORIGINS` empty because the frontend and API share the same origin. If a separate frontend is chosen later, add only its exact HTTPS origin and implement the missing frontend API-base configuration first.
 5. Leave Google quote variables unset until a real provider, comparable fare basis, and quote validation have been approved.
-6. Confirm `autoDeploy` remains disabled until deployment is explicitly approved. Set up automatic deploys only after review.
-7. Build command is handled by the Dockerfile: `npm ci`, `npm run build`, then Python dependency installation. The container start command migrates SQLite and runs `uvicorn` on Render's `$PORT` with one worker.
-8. Set Render's health-check path to `/api/health` (already declared in the blueprint). After an approved deployment, verify the HTTPS site, `/api/health`, `/api/config`, direct loads of `/explore`, `/research`, `/explain`, `/watches`, and browser console/network errors.
+6. Confirm `autoDeployTrigger: off` remains in place until deployment is explicitly approved. Set up automatic deploys only after review.
+7. Build command is handled by the Dockerfile: `npm ci`, `npm run build`, then runtime Python dependency installation from `requirements.txt`. The container start command migrates SQLite and runs `uvicorn` on Render's `$PORT` with one worker.
+8. Before storing any real watch/observation history, approve and test the off-host backup destination described in the SQLite operations guide. Then set Render's health-check path to `/api/health` (already declared in the blueprint). After a separately approved deployment, verify the HTTPS site, `/api/health`, `/api/config`, direct loads of `/explore`, `/research`, `/explain`, `/watches`, and browser console/network errors.
 
 ## Troubleshooting
 
@@ -96,4 +107,4 @@ Verify `http://127.0.0.1:8000/api/health`, then `http://127.0.0.1:8000/` and `/a
 
 ## Production limitations and approval gate
 
-This is **deployment-prepared, not yet approved for traveler-facing production**. Fare watches are local records with a local test notification sink; no always-on worker or external notification delivery is configured. There is no authentication or per-user authorization. A persistent-disk deployment can retain SQLite data but must stay single-instance and needs backup/restore procedures. The archive is a held-out snapshot from 2023-01-15, not live fare tracking. Google Flights matching has no live quote provider. The IEEE manuscript and licensed hero photographs are absent. Review these limitations and explicitly approve a deployment before creating a Render service or enabling any automatic deployment.
+This is **deployment-prepared, not yet approved for traveler-facing production**. Fare watches are local records with a local test notification sink; no always-on worker or external notification delivery is configured. There is no authentication or per-user authorization; public launch must disable the shared demo watch endpoints or add an approved identity boundary. A persistent-disk deployment can retain SQLite data but must stay single-instance and needs verified off-host backup/restore operations. The archive is a held-out snapshot from 2023-01-15, not live fare tracking. Google Flights matching has no live quote provider. The IEEE manuscript and licensed hero photographs are absent. Review these limitations and explicitly approve a deployment before creating a Render service or enabling any automatic deployment.
