@@ -12,7 +12,8 @@ FROM python:3.12-slim AS app
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 IARA_ENV=production IARA_LOG_LEVEL=INFO
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir --upgrade pip==26.3 \
+    && python -m pip install --no-cache-dir -r requirements.txt
 COPY backend ./backend
 COPY artifacts/iara-stage3-l7.zip ./artifacts/iara-stage3-l7.zip
 COPY --from=frontend-build /app/dist ./dist

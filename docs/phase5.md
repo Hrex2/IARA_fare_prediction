@@ -5,7 +5,8 @@ Use Python 3.12 and Node 22+ in the integration checkout. The repository include
 ```powershell
 py -3.12 -m venv .venv
 $env:Path=(Resolve-Path .venv/Scripts).Path+';'+$env:Path
-python -m pip install -r requirements.txt
+python -m pip install --upgrade pip==26.3
+python -m pip install -r requirements-dev.txt
 npm.cmd ci
 npm.cmd run build
 $env:IARA_OBSERVATIONS_DB=Join-Path $PWD ("var/demo-"+[guid]::NewGuid()+".sqlite3")
