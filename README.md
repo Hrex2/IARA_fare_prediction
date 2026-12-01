@@ -227,3 +227,7 @@ qualifying lead-time points. The interpolation 1–40-day and extrapolation
 an unavailable reason; unsupported filters return HTTP 422.
 
 See [the Phase 3b endpoint contract, archive audit and thresholds](docs/redesign/phase-3b-airline-insights.md).
+
+## Production configuration
+
+The API has a liveness/readiness endpoint at `/api/health`. Set `IARA_ENV=production` to disable interactive API documentation and return generic details for unexpected server errors. Optional CORS origins are exact comma-separated origins in `IARA_CORS_ORIGINS`; leave this empty when serving the built frontend and API from the same host. The API never reads `.env` automatically. See [.env.example](.env.example) and the [deployment guide](docs/deployment.md) for environment setup, the Docker build, Render configuration, persistent SQLite storage, and deployment limitations. No deployment is performed by the repository configuration (`autoDeploy` is disabled).

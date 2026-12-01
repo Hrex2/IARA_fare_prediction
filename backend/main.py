@@ -1,15 +1,18 @@
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
+import logging
 from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StaticError
 
 from . import research as r
+from .config import AppSettings
 from .attributions import router as attribution_router
 from .explanations import router as explanation_router
 from .insights import router as insights_router
@@ -25,13 +28,37 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="IARA Flight Fare Research", lifespan=lifespan)
+settings = AppSettings.from_env()
+logging.basicConfig(level=getattr(logging, settings.log_level),
+                    format="%(asctime)s %(levelname)s %(name)s %(message)s")
+logger = logging.getLogger("iara.api")
+app = FastAPI(title="IARA Flight Fare Research", lifespan=lifespan,
+              debug=settings.environment == "development",
+              docs_url="/api/docs" if settings.environment == "development" else None,
+              redoc_url=None, openapi_url="/api/openapi.json" if settings.environment == "development" else None)
+if settings.cors_origins:
+    app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
+                       allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+                       allow_headers=["Content-Type", "Authorization"], allow_credentials=False)
 app.include_router(observations_router)
 app.include_router(watches_router)
 app.include_router(explanation_router)
 app.include_router(attribution_router)
 app.include_router(insights_router)
 Partition = Literal["interpolation", "extrapolation"]
+
+
+@app.get("/api/health", tags=["operations"])
+def health():
+    """Liveness/readiness: lifespan only completes after archive/model loading."""
+    return {"status": "ok"}
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, error: Exception):
+    # Keep exception text and query values out of responses and routine logs.
+    logger.error("Unhandled request failure on %s (%s)", request.url.path, type(error).__name__)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error."})
 
 
 @app.get("/api/config")

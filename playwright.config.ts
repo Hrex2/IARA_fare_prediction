@@ -10,7 +10,7 @@ const configuredPython=process.env.IARA_PYTHON??(existsSync(localPython)?localPy
 const pythonCommand=configuredPython==='python'?configuredPython:'"'+configuredPython.replaceAll('"','\\"')+'"';
 process.env.IARA_PYTHON=configuredPython;
 export default defineConfig({
-  testDir:'tests',testMatch:'*.spec.ts',timeout:90000,expect:{timeout:15000},use:{baseURL},
+  testDir:'tests',testMatch:'*.spec.ts',timeout:90000,expect:{timeout:15000},workers:Number(process.env.PLAYWRIGHT_WORKERS??3),use:{baseURL},
   webServer:{
     command:pythonCommand+' -m backend.observations migrate && '+pythonCommand+' -m uvicorn backend.main:app --host 127.0.0.1 --port '+port,
     env:{IARA_OBSERVATIONS_DB:join(tmpdir(),'iara-browser-'+randomUUID()+'.sqlite3'),IARA_WATCH_NOW:'2026-11-28T08:00:00+05:30'},
