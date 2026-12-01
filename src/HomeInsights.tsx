@@ -92,13 +92,15 @@ export default function HomeInsights({query,cities,cabins}:{query:{origin:string
               <h3>{chosen.airline} · {chosen.label}</h3>
               <div className={s.chartLegend}><span><i className={s.meanKey}/>Mean fare</span><span><i className={s.medianKey}/>Median fare</span></div>
               <div className={s.chartWrap}>
-                <svg viewBox="0 0 600 220" role="img" aria-labelledby="fare-chart-title fare-chart-desc">
+                <svg viewBox="0 0 600 240" role="img" aria-labelledby="fare-chart-title fare-chart-desc">
                   <title id="fare-chart-title">{chosen.airline} recorded fares by days before departure</title>
-                  <desc id="fare-chart-desc">Mean and median INR fares for {filters.source} to {filters.destination}, {filters.cabin}. The table lists every plotted lead-time value and record count.</desc>
+                  <desc id="fare-chart-desc">Vertical axis: fare in Indian rupees. Horizontal axis: days before departure. Mean and median recorded fares for {filters.source} to {filters.destination}, {filters.cabin}. Each point uses at least five archive records; each line has at least five lead-time points. The table lists every plotted value and record count.</desc>
                   <path d={chart.path('meanFare')} className={s.meanLine}/><path d={chart.path('medianFare')} className={s.medianLine}/>
-                  {points.map(point=><g key={point.daysLeft}><circle cx={chart.x(point.daysLeft)} cy={chart.y(point.meanFare)} r="4" className={s.meanPoint}><title>{point.daysLeft} days · Mean {money(point.meanFare)} · Median {money(point.medianFare)} · {point.count} recorded fares</title></circle><circle cx={chart.x(point.daysLeft)} cy={chart.y(point.medianFare)} r="3" className={s.medianPoint}/></g>)}
+                  {points.map(point=><g key={point.daysLeft}><circle cx={chart.x(point.daysLeft)} cy={chart.y(point.meanFare)} r="4" className={s.meanPoint}><title>{point.daysLeft} days · Mean {money(point.meanFare)} · {point.count} recorded fares</title></circle><circle cx={chart.x(point.daysLeft)} cy={chart.y(point.medianFare)} r="3" className={s.medianPoint}><title>{point.daysLeft} days · Median {money(point.medianFare)} · {point.count} recorded fares</title></circle></g>)}
                   <text x={chart.left} y="205">{bounds[0]} days left</text><text x={chart.right} y="205" textAnchor="end">{bounds[1]} days left</text>
                   <text x="10" y="25">{money(chart.max)}</text><text x="10" y="176">{money(chart.min)}</text>
+                  <text x={chart.left} y="12">Fare · INR</text>
+                  <text x="300" y="230" textAnchor="middle">Days before departure</text>
                 </svg>
               </div>
               <DataTable points={points} airline={chosen.airline}/>

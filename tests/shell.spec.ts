@@ -5,7 +5,7 @@ test('direct pages, legacy bookmarks, research preference and document 404',asyn
   await expect(page).toHaveURL(/\/research#evaluation$/);
   await expect(page.getByRole('table',{name:'Held-out evaluation metrics'})).toBeVisible();
   await page.getByRole('link',{name:'Research paper',exact:true}).click();
-  await expect(page.getByText('The IARA IEEE manuscript is unavailable.')).toBeVisible();
+  await expect(page.getByText('The IEEE manuscript was not included in this checkout, so its text and figures are not reproduced here.')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading',{name:'Research paper'})).toBeVisible();
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Home',exact:true}).click();

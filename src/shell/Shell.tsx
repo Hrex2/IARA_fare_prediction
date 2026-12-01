@@ -65,7 +65,9 @@ export function ResearchNav({paper}:{paper:boolean}){
   </nav>;
 }
 export function Paper(){
-  return <main className={s.notice}><h1>Research paper</h1><p>The IARA IEEE manuscript is unavailable.</p>
+  return <main className={s.notice}><h1>Research paper</h1>
+    <p>The IEEE manuscript was not included in this checkout, so its text and figures are not reproduced here.</p>
+    <p>When the original manuscript is supplied, this page can link to that source and provide an accessible reading view. The held-out experiment remains available separately.</p>
     <a href="/research">View the held-out experiment</a></main>;
 }
 export function Footer(){

@@ -29,6 +29,7 @@ test('Home insights expands, draws archive series, filters airline and keeps cha
   await expect(panel.getByText('Recorded archive fares · Historical reference').first()).toBeVisible();
   await expect(panel.getByRole('columnheader',{name:'Median fare'})).toBeVisible();
   await expect(panel.getByRole('columnheader',{name:'Records'})).toBeVisible();
+  await expect(panel.getByRole('img',{name:/Vertical axis: fare in Indian rupees\. Horizontal axis: days before departure/})).toBeVisible();
   await expect(panel.getByText('Archived held-out data from a single observation date, not price tracking.').first()).toBeVisible();
   await panel.getByRole('button',{name:/Vistara/}).click();
   await expect(panel.getByRole('img',{name:/Vistara recorded fares by days before departure/})).toBeVisible();
