@@ -85,7 +85,7 @@ test('foundation palette meets text and control contrast thresholds',async({page
       ['surface','aviation-700'],['surface','error-text'],['error-text','bg'],
       ['badge-estimate-fg','badge-estimate-bg'],['badge-historical-fg','badge-historical-bg'],
       ['badge-verified-fg','badge-verified-bg'],['control-border','surface'],
-      ['cyan-700','bg'],['cyan-500','aviation-700']
+      ['cyan-700','surface'],['cyan-500','navy-900'],['disabled-text','disabled-bg'],['night-secondary','navy-900'],['cyan-700','bg'],['cyan-500','aviation-700']
     ];
     return pairs.map(([a,b])=>{
       const x=luminance(a),y=luminance(b);
