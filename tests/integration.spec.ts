@@ -17,7 +17,9 @@ test('320px keyboard journey keeps G8-346 separate from the explicit fixture wat
   await activate(choice);
   await activate(page.getByRole('link',{name:'Explain my fare'}));
   await expect(page.getByText(/Original estimate/).first()).toContainText('5,986.27');
-  await activate(page.getByRole('button',{name:'Show SHAP breakdown'}));
+  const shap=page.getByRole('button',{name:'Show SHAP breakdown'});
+  await expect(shap).toBeEnabled();
+  await activate(shap);
   await expect(page.getByText(/Final estimate/)).toContainText('5,986.27');
   for(const [date,fare] of [['2026-12-01','6,022.09'],['2026-12-03','6,071.60']]){
     await page.getByLabel('Comparison booking date').fill(date);

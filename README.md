@@ -213,3 +213,17 @@ The signed INR difference is the comparison estimate minus the original estimate
 The reference identifier comes from the bundled L7 dataset and is checked against
 the original journey. A missing match returns HTTP 404, an ambiguous match 409,
 and an unsupported horizon 422.
+
+## Airline Insights
+
+Home's **Explore airlines and price history** panel reads
+`GET /api/insights/airline-fares`. It requires `source`, `destination`, and
+`cabin`; optional filters are `airline`, `min_days`, and `max_days`. It returns
+only recorded archive fares, with mean, median, and record count for each
+qualifying lead-time point. It never mixes in model estimates. Each point needs
+at least five records and each airline series needs at least five distinct
+qualifying lead-time points. The interpolation 1–40-day and extrapolation
+41–50-day partitions remain separate. Thin groups return an empty series with
+an unavailable reason; unsupported filters return HTTP 422.
+
+See [the Phase 3b endpoint contract, archive audit and thresholds](docs/redesign/phase-3b-airline-insights.md).

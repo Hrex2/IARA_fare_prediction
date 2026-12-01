@@ -7,11 +7,12 @@ import {join} from 'node:path';
 
 for(const scenario of ['target','outage','flexible','cancelled'] as const){
   test('isolated local delivery · '+scenario,async({page})=>{
+    const python=process.env.IARA_PYTHON??'python';
     const env={...process.env,IARA_WATCH_NOW:'2026-11-28T08:00:00+05:30',
       IARA_OBSERVATIONS_DB:join(mkdtempSync(join(tmpdir(),'iara-delivery-')),'history.sqlite3')};
-    const run=(module:string,...args:string[])=>execFileSync('python',['-m',module,...args],{env,windowsHide:true});
+    const run=(module:string,...args:string[])=>execFileSync(python,['-m',module,...args],{env,windowsHide:true});
     run('backend.observations','migrate');
-    const server=spawn('python',['-m','uvicorn','backend.main:app','--host','127.0.0.1','--port','0'],{env,windowsHide:true});
+    const server=spawn(python,['-m','uvicorn','backend.main:app','--host','127.0.0.1','--port','0'],{env,windowsHide:true});
     try{
       const origin=await new Promise<string>((resolve,reject)=>{
         const timer=setTimeout(()=>reject(new Error('Demo server startup timed out')),30000);

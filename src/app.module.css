@@ -188,3 +188,33 @@
 .heroText>p:last-child{color:white}
 @keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.06)}}
 @media(prefers-reduced-motion:reduce){.heroImages img{animation:none;transition:none;opacity:0}.heroImages img[data-active=true]{opacity:1}}
+
+.insights{margin:32px 0 0;border-top:1px solid var(--border);padding-top:20px}
+.insightsToggle{width:100%;min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 16px;border:1px solid #d4dee8;border-radius:10px;background:white;color:var(--text);text-align:left}
+.insightsToggle>span{display:flex;align-items:center;gap:12px}.insightsToggle>span>svg{color:var(--cyan-700)}
+.insightsToggle>span>span{display:grid;gap:4px}.insightsToggle small,.insightsNote{color:var(--text-secondary);font-size:.84rem}
+.insightsToggle[aria-expanded=true]>svg{transform:rotate(180deg)}
+.insightsPanel{margin-top:10px;padding:18px;border:1px solid #d4dee8;border-radius:10px;background:white;box-shadow:var(--shadow-1)}
+.insightsIntro h2{margin:0 0 6px}.insightsIntro p{margin:4px 0;color:var(--text-secondary)}
+.insightsFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.insightsFilters label{display:grid;gap:5px;font-size:.87rem;font-weight:700;min-width:0}
+.insightsFilters select{width:100%;min-height:44px;padding:8px;border:1px solid var(--control-border);border-radius:8px;background:white;color:var(--text)}
+.insightsProvenance{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 14px;padding:10px;border-radius:7px;background:#f4f7fb;font-size:.85rem}
+.insightsProvenance span{color:var(--text-secondary)}
+.insightsMessage{margin:12px 0;padding:14px;border:1px solid var(--border);border-radius:8px;background:#f8fafc;color:var(--text-secondary)}
+.insightsLayout{display:grid;grid-template-columns:minmax(180px,35%) minmax(0,65%);gap:16px;margin-top:14px}
+.airlineList{min-width:0}.airlineList h3,.insightChart h3{font-size:1rem;margin:0 0 10px}
+.airlineList button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:5px;padding:8px 10px;border:0;border-bottom:1px solid #e2e8f0;background:white;color:var(--text);text-align:left}
+.airlineList button[aria-pressed=true]{background:#eaf6f8;color:var(--aviation-700);font-weight:800}
+.airlineList button:disabled{color:var(--disabled-text);background:#f2f4f7;opacity:1}
+.airlineList button small{font-size:.72rem;color:var(--text-secondary);text-align:right}
+.insightChart{min-width:0}.chartLegend{display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 8px;font-size:.85rem;color:var(--text-secondary)}
+.chartLegend span{display:inline-flex;align-items:center;gap:6px}.chartLegend i{display:inline-block;width:19px;height:3px;background:#087e90}.chartLegend .medianKey{background:#d08a23;border-top:1px dashed white}
+.chartWrap{width:100%;min-width:0;overflow:auto}.chartWrap svg{display:block;width:100%;height:auto;min-width:340px;overflow:visible;color:#087e90}
+.chartWrap svg text{font:11px var(--font-body);fill:var(--text-secondary)}
+.meanLine,.medianLine{fill:none;stroke:#087e90;stroke-width:3;vector-effect:non-scaling-stroke}.medianLine{stroke:#c27b15;stroke-dasharray:7 5}
+.meanPoint{fill:#087e90;stroke:white;stroke-width:1}.medianPoint{fill:#c27b15;stroke:white;stroke-width:1}
+.insightTable{max-width:100%;overflow:auto;margin:10px 0}.insightTable table{width:100%;border-collapse:collapse;text-align:left;font-size:.88rem}
+.insightTable caption{text-align:left;font-weight:700;padding:7px 0}.insightTable th,.insightTable td{padding:8px;border-bottom:1px solid #d4dee8;white-space:nowrap}.insightsPanel>.insightsNote{display:block;margin-top:10px}
+@media(max-width:50rem){.insightsFilters{grid-template-columns:repeat(2,minmax(0,1fr))}.insightsLayout{grid-template-columns:1fr}.airlineList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}}
+@media(max-width:26rem){.insightsPanel{padding:12px}.insightsFilters{grid-template-columns:1fr}.airlineList{grid-template-columns:1fr}.insightsProvenance{display:grid}.chartWrap svg{min-width:320px}}

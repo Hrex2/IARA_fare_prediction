@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException as StaticError
 from . import research as r
 from .attributions import router as attribution_router
 from .explanations import router as explanation_router
+from .insights import router as insights_router
 from .observations import router as observations_router
 from .watches import clock, router as watches_router
 from .quotes import observation, provider_configured
@@ -29,6 +30,7 @@ app.include_router(observations_router)
 app.include_router(watches_router)
 app.include_router(explanation_router)
 app.include_router(attribution_router)
+app.include_router(insights_router)
 Partition = Literal["interpolation", "extrapolation"]
 
 

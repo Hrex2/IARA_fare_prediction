@@ -11,6 +11,7 @@ import s from './app.module.css';
 import Explain from './Explain';
 import Watches from './Watches';
 import {HeroSlideshow} from './HeroSlideshow';
+import HomeInsights from './HomeInsights';
 import {money,addDays,type Query,type Option} from './journey';
 type SelectionProps = {selected?:Option; select:(option:Option)=>void};
 type View = 'day' | 'week' | 'month';
@@ -109,6 +110,7 @@ function Home({config,query,change,submitted,submit,selected,select}:SelectionPr
         </Card>)}
       </section>
       <div className={s.footer}>{modelName}<a href="/research#evaluation">How accurate are these estimates?</a></div>
+      <HomeInsights query={query} cities={config.cities} cabins={config.cabins}/>
     </div></main>;
 }
 
