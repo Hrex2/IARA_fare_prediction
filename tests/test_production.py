@@ -16,7 +16,7 @@ def test_health_check_is_available():
 
 def test_settings_separate_development_and_production_defaults():
     development = AppSettings.from_env({})
-    production = AppSettings.from_env({"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "true", "IARA_CORS_ORIGINS": "https://iara.example"})
+    production = AppSettings.from_env({"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "true", "IARA_RATE_LIMIT_ENABLED": "true", "IARA_CORS_ORIGINS": "https://iara.example"})
     assert development.environment == "development"
     assert development.log_level == "DEBUG"
     assert development.cors_origins == ()
@@ -29,8 +29,12 @@ def test_settings_separate_development_and_production_defaults():
 @pytest.mark.parametrize("values", [
     {"IARA_ENV": "staging"},
     {"IARA_CORS_ORIGINS": "https://iara.example/app"},
-    {"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "true", "IARA_CORS_ORIGINS": "http://iara.example"},
+    {"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "true", "IARA_RATE_LIMIT_ENABLED": "true", "IARA_CORS_ORIGINS": "http://iara.example"},
     {"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "false"},
+    {"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "true"},
+    {"IARA_RATE_LIMIT_ENABLED": "yes"},
+    {"IARA_TRUSTED_PROXY_CIDRS": "not-a-network"},
+    {"IARA_MAX_API_BODY_BYTES": "0"},
     {"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "yes"},
     {"IARA_LOG_LEVEL": "TRACE"},
 ])

@@ -20,6 +20,7 @@ from .insights import router as insights_router
 from .observations import router as observations_router
 from .watches import clock, router as watches_router
 from .quotes import observation, provider_configured
+from .security import ApiSecurityMiddleware
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -37,6 +38,7 @@ app = FastAPI(title="IARA Flight Fare Research", lifespan=lifespan,
               debug=settings.environment == "development",
               docs_url="/api/docs" if settings.environment == "development" else None,
               redoc_url=None, openapi_url="/api/openapi.json" if settings.environment == "development" else None)
+app.add_middleware(ApiSecurityMiddleware, settings=settings)
 if settings.cors_origins:
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
@@ -151,5 +153,3 @@ if dist.is_dir():
                 raise
 
     app.mount("/", FrontendFiles(directory=dist, html=True), name="frontend")
-
-

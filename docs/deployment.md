@@ -40,6 +40,16 @@ Copy [.env.example](../.env.example) for reference. The application intentionall
 | `IARA_CORS_ORIGINS` | Comma-separated exact origins. Leave empty for the recommended same-origin deployment. Production entries must be HTTPS origins without paths. |
 | `IARA_STAGE3_ARCHIVE` | Defaults to the bundled `artifacts/iara-stage3-l7.zip`. Only point it at a trusted artifact. |
 | `IARA_OBSERVATIONS_DB` | SQLite path. On Render use `/var/data/observations.sqlite3`, under the persistent disk. |
+| `IARA_PUBLIC_DEMO` | Must be `true` in production; disables shared personal-watch routes. |
+| `IARA_RATE_LIMIT_ENABLED` | Must be `true` in production; defaults to `false` for local development. |
+| `IARA_RATE_LIMIT_WINDOW_SECONDS` | Sliding-window duration, default 60 seconds. |
+| `IARA_RATE_LIMIT_REQUESTS_PER_MINUTE` | General API request cap, default 120 per window. |
+| `IARA_COMPUTE_LIMIT_REQUESTS_PER_MINUTE` | Fare/reveal cap, default 30 per window. |
+| `IARA_EXPLANATION_LIMIT_REQUESTS_PER_MINUTE` | Booking-time/SHAP/LIME cap, default 8 per window. |
+| `IARA_EXPLANATION_CONCURRENCY` | Simultaneous SHAP/LIME calculations, default 1. |
+| `IARA_MAX_API_BODY_BYTES` | Maximum API body size, default 65,536 bytes. |
+| `IARA_MAX_API_QUERY_BYTES` | Maximum API query string, default 2,048 bytes. |
+| `IARA_TRUSTED_PROXY_CIDRS` | Empty by default; only configure verified proxy networks for forwarded client IPs. |
 | `IARA_GOOGLE_FLIGHTS_QUOTE_URL` | Optional normalized provider URL. Leave unset until provider verification. |
 | `IARA_GOOGLE_FLIGHTS_QUOTE_TOKEN` | Optional server-side bearer token. Set only as a host secret. |
 | `IARA_GOOGLE_FLIGHTS_FARE_BASIS` | Required comparable fare basis for provider matching. |
@@ -111,5 +121,7 @@ This is **deployment-prepared, not yet approved for traveler-facing production**
 
 ## Downloadable research artifacts
 
-The image includes the allowlisted prebuilt resources under rtifacts/public; they are served by read-only /api/research/artifacts routes. The API does not accept caller-supplied paths or serialize a model per request. Review the dataset and model provenance, SHA-256 checks, and pickle warning in [model-artifacts.md](research/model-artifacts.md). The downloadable CSV is a held-out interpolation partition, not training data.
+The image includes the allowlisted prebuilt resources under `artifacts/public`; they are served by read-only `/api/research/artifacts` routes. The API does not accept caller-supplied paths or serialize a model per request. Review the dataset and model provenance, SHA-256 checks, and pickle warning in [model-artifacts.md](research/model-artifacts.md). The downloadable CSV is a held-out interpolation partition, not training data.
 
+
+For the public route inventory, API protections, backup steps, resource limits, and manual launch/rollback procedure, see the [public demo checklist](deployment/public-demo-checklist.md). For model and dataset downloads, see the [research artifacts guide](research/model-artifacts.md).
