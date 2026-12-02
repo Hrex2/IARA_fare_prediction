@@ -1,5 +1,7 @@
 # Replay the 4 December traveler journey
 
+This page records the Phase 5 interface. In the current frontend, open `/explain#explainable-ai` directly for the same G8-346 example. The watch scenarios below describe the prior UI; the [README](../README.md#local-fare-watches-and-book-by-reminders-phase-2) documents the watch API and worker commands.
+
 Use Python 3.12 and Node 22+ in the integration checkout. The repository includes the Stage 3 L7 runtime bundle. In PowerShell:
 
 ```powershell

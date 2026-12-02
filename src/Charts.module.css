@@ -1,0 +1,40 @@
+.figure { margin: 1.15rem 0; padding: 1rem; background: #fcf9f2; border: 1px solid var(--light-rule); min-width: 0; }
+.figure figcaption strong { font: 500 clamp(1.15rem, 2.5vw, 1.45rem)/1.2 var(--serif); }
+.figure figcaption p { margin-top: .3rem; color: var(--secondary); font-size: .88rem; max-width: 65ch; }
+.bars { list-style: none; padding: 0; margin: .65rem 0 0; }
+.bars li { display: grid; grid-template-columns: minmax(6.5rem, 1fr) minmax(0, 1.3fr) minmax(5.8rem, auto); align-items: center; gap: .5rem; border-top: 1px solid var(--light-rule); padding: .38rem 0; min-height: 36px; font-size: .85rem; }
+.bars strong { text-align: right; font: 500 .79rem/1.35 var(--font-mono); overflow-wrap: anywhere; }
+.track { position: relative; display: block; height: 13px; background: #ede6d9; }
+.track i { position: absolute; display: block; inset-block: 0; }
+.fill { background: var(--accent); }
+.bars li:nth-child(odd) .fill { background: #566f68; }
+.track .zero { z-index: 1; background: #746b5d; width: 1px; pointer-events: none; }
+.up { background: var(--accent); }
+.down { background: #566f68; }
+.scale { display: grid; grid-template-columns: minmax(6.5rem, 1fr) minmax(0, 1.3fr) minmax(5.8rem, auto); gap: .5rem; padding-top: .2rem; font: .72rem var(--font-mono); color: var(--secondary); }
+.scale > div { grid-column: 2; display: flex; justify-content: space-between; }
+.plotOptions { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0 .3rem; }
+.plotOptions button[aria-pressed=true] { background: var(--accent-pale); border-color: var(--accent); color: var(--accent); }
+.plotWrap { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); align-items: center; gap: .7rem 1.5rem; }
+.plot { width: 100%; height: auto; overflow: visible; font: 11px var(--font-body); fill: var(--ink); }
+.plotArea { fill: #f8f5ed; }
+.gridLine { fill: none; stroke: var(--light-rule); stroke-width: .65; }
+.axisLine { fill: none; stroke: var(--secondary); stroke-width: 1; }
+.identity { fill: none; stroke: #635f53; stroke-width: 1.1; stroke-dasharray: 4 3; }
+.trialDot { fill: var(--accent); opacity: .72; }
+.baselineDot { fill: #456961; opacity: .72; }
+.plotSummary { color: var(--secondary); font-size: .85rem; display: grid; gap: .3rem; }
+.guide { margin-top: .3rem; }
+@media (max-width: 44rem) {
+  .plotWrap { grid-template-columns: minmax(0, 1fr); }
+  .plot { max-width: 27rem; }
+  .plotSummary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem .5rem; }
+  .guide { grid-column: 1 / -1; }
+}
+@media (max-width: 36rem) {
+  .bars li { grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .5rem; padding-bottom: .55rem; }
+  .bars strong { grid-row: 1; grid-column: 2; }
+  .track { grid-column: 1 / -1; height: 10px; }
+  .scale { display: block; }
+  .figure { padding: .7rem; }
+}

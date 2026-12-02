@@ -123,10 +123,28 @@ def test_skipped_observation_performs_no_inference(monkeypatch, replay):
     assert calls == []
 
 
-def test_phase_two_frontend_fallback_and_api_asset_errors():
-    from fastapi.testclient import TestClient
-    from backend.main import app
-    client=TestClient(app)
-    assert client.get('/explore').status_code==200
-    assert client.get('/api/not-a-route',headers={'accept':'text/html'}).status_code==404
-    assert client.get('/assets/not-a-file.js',headers={'accept':'text/html'}).status_code==404
+def test_production_frontend_pages_and_legacy_redirects():
+    headers = {"accept": "text/html"}
+    for path in ("/", "/model", "/explain", "/model/", "/explain/",
+                 "/explain/ai", "/explain/ai/", "/explain/code", "/explain/code/"):
+        direct = client.get(path, headers=headers, follow_redirects=False)
+        assert direct.status_code == 200
+        assert 'id="root"' in direct.text
+    for path, target in {"/research": "/model#evaluation",
+                         "/research/paper": "/model#data-and-sources"}.items():
+        redirect = client.get(path, headers=headers, follow_redirects=False)
+        assert redirect.status_code == 307
+        assert redirect.headers["location"] == target
+
+
+def test_production_retired_pages_and_missing_api_or_asset():
+    headers = {"accept": "text/html"}
+    for path in ("/explore", "/watches"):
+        retired = client.get(path, headers=headers)
+        assert retired.status_code == 404
+        assert 'id="root"' in retired.text
+    for path in ("/api/not-a-route", "/assets/not-a-file.js"):
+        missing = client.get(path, headers=headers)
+        assert missing.status_code == 404
+        assert 'id="root"' not in missing.text
+    assert client.get("/api/health").json() == {"status": "ok"}

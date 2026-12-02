@@ -1,8 +1,16 @@
 # IARA Flight Fare Research
 
-IARA compares model estimates for domestic routes across India and demonstrates the original Stage 3 L7 model on held-out records. The frontend uses React, TypeScript, Vite and CSS Modules. FastAPI runs the archived Python pipeline. The day-sky airplane artwork comes from the supplied mockup.
+IARA compares model estimates for domestic routes across India and demonstrates the original Stage 3 L7 model on held-out records. The frontend uses React, TypeScript, Vite and CSS Modules. FastAPI runs the archived Python pipeline. Home (`/`) checks model estimates and Model (`/model`) explains the pipeline and archived evaluation. Explainable opens Explainable AI (`/explain/ai`) for SHAP, LIME, and the booking-date comparison. Explainable Code (`/explain/code`) walks through the training notebook and inference code one cell at a time.
 
-The [integrated traveler demo](docs/phase5.md) includes the December fixture, SHAP and LIME explanations, fare watches, and deterministic verification commands.
+The [Phase 5 integration record](docs/phase5.md) documents the verified December example and the local watch API fixtures.
+
+## Model Lab
+
+Open Model and choose **Try the interactive example** to visit the Model Lab at /model/lab. Run the archived example or upload a UTF-8 CSV with the seven feature columns below and one recorded fare column (Fare or actual_fare, in INR). The Lab includes a downloadable sample. Uploads accept 30–1,000 rows, at least 20 distinct sets of flight inputs, and up to 48 KiB.
+
+The Lab fits fresh copies of the pipeline in memory. The baseline uses the original forest parameters and a 90/10 Lab split. The two runs are scored on the test rows held out by both. The original research also reserved validation and calibration groups, so its published scores are a separate evaluation.
+
+The Lab API exposes `GET /api/model-lab` for settings and preview rows, `GET /api/model-lab/sample.csv` for an upload-ready example, and `POST /api/model-lab/run` for paired scores and the recorded/baseline/trial fares used by the prediction plot. Send settings as query parameters using the keys in the configuration. For a file, set `dataset=upload` and send the UTF-8 CSV as the `text/csv` request body. The default uses the archived sample with an empty body.
 
 ## Local setup
 
@@ -57,17 +65,18 @@ The dataset originates from [Airfare ML: Predicting Flight Fares on Kaggle](http
 
 The archive also contains WAPE, median absolute error, and bias. The interpolation and extrapolation partitions are group-disjoint retrospective evaluations. The source dataset was observed on a single date, 15 January 2023.
 
-## Search scope
+## Fare API and archive scope
+
+On Home, choose a route, cabin and departure date to compare model estimates. The nearby-date selector updates the results for the selected date. Each reference links to Explainable with its route, booking date, departure date and reference ID, so the same fare can be reopened from its URL.
 
 - Search uses archived validation, calibration and interpolation flight records. Supported combinations depend on historical coverage across Ahmedabad, Bangalore, Chennai, Delhi, Hyderabad, Kolkata and Mumbai, and across Economy, Premium Economy, Business and First. Search preserves direction and cabin.
-- Current-date search uses the date in India at app load. It supplies airline and duration from historical route/cabin/weekday profiles and labels these options as historical references with the archived flight code where present. Their future availability is unknown. Historical replay uses the recorded departure date from the 15 January 2023 snapshot.
-- `Days_left` is departure date minus the fixed search date, in calendar days. `Journey_day` is the departure weekday. Search is limited to the fitted 1–40 day horizon. The 41–50 day holdout is available in Research.
+- Fare API queries with a search date outside the historical snapshot use archived route/cabin/weekday profiles for airline and duration. These reference options cannot confirm flight availability. Queries using the 15 January 2023 snapshot date match the archived departure date.
+- `Days_left` is departure date minus the fixed search date, in calendar days. `Journey_day` is the departure weekday. Fare estimation is limited to the fitted 1–40 day horizon. The Model page reports archived evaluation for both the 1–40 and 41–50 day holdouts.
 - Week and Month use a Monday-to-Sunday week and calendar month respectively, clipped to the supported horizon. Each chart cell and its detail list use the same estimator and option catalog.
-- The interactive route map is a schematic across the seven supported cities.
 
-## Google Flights
+## Optional Google Flights quote API
 
-The default price check opens Google Flights. Observed price and the price difference are empty unless an exact match is returned. A provider may be connected by setting these server environment variables.
+Home links to Google Flights for current price checks. It can also request a matching quote for the lowest model estimate when that reference has a flight code. The observation endpoint returns an empty result unless an exact match is available. Its optional quote adapter is configured through these server environment variables.
 
 | Variable | Purpose |
 | --- | --- |
@@ -79,20 +88,19 @@ The adapter calls the provider with airport codes `origin` and `destination`, IS
 
 ## Live flight discovery
 
-The additive read-only `GET /api/flights/search` contract is disabled by default because no approved provider or verified India route coverage is configured. See [flight discovery integration notes](docs/integrations/flight-discovery.md) for its criteria, normalized response, server-only configuration, provider assessment, and external-link behavior. The Home page keeps historical model estimates separate from live provider fares. It does not imply booking availability.
+The additive read-only `GET /api/flights/search` contract is disabled by default because no approved provider or verified India route coverage is configured. See [flight discovery integration notes](docs/integrations/flight-discovery.md) for its criteria, normalized response, server-only configuration, provider assessment, and external-link behavior. The research frontend does not call this endpoint.
 
 ## Missing artifacts and checks
 
 No model artifacts are missing for the implemented app. The raw training CSV and the earlier corrected notebook's exported app bundles were absent from the workspace. Neither is required for Stage 3 inference or held-out evaluation. A Google Flights quote provider, credentials, and verified fare-basis metadata were also absent, so live observed fare matching requires configuration.
 
-Run these commands with port 8000 available. The browser test starts the built app through FastAPI.
+Build first so the FastAPI routing tests can use the built frontend. Playwright starts FastAPI on port 8125 by default.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
 npm.cmd run build
+.\.venv\Scripts\python.exe -m pytest -q
 npx.cmd playwright install chromium
-$env:Path = (Resolve-Path .\.venv\Scripts).Path + ';' + $env:Path
-npm.cmd run test:browser
+npm.cmd run test:browser -- --workers=1 --reporter=line
 ```
 
 ## Deployment preparation
@@ -209,12 +217,14 @@ invocation can retry. Cancellation also suppresses an undelivered event.
 The sink is a local SQLite table with one logical notification per watch.
 The worker is invoked manually; deadlines are processed when it runs.
 
-## Explain my fare
+## Explainable example
 
-Select a historical option in Home's fare results or Explore's Flight view and
-open **Explain my fare**. The comparison defaults to the original booking date.
-Changing it recalculates the estimate for the same reference row. Both booking
-dates must fall from 1 through 40 days before departure.
+Open `/explain/ai` directly. The page loads archived Delhi to Mumbai
+Economy references and starts with G8-346 (option 1528), using a 28 November
+2026 booking scenario for a 4 December departure. Changing the comparison
+date recalculates the estimate for the same reference row. Both booking dates
+must be 1 through 40 days before departure. The example dates are fixed to
+make the interaction reproducible.
 
 `POST /api/explanations/booking-time` accepts the original fare search fields
 (`origin`, `destination`, `cabin`, `searched`, `departure`), the integer
@@ -226,8 +236,7 @@ and an unsupported horizon 422.
 
 ## Airline Insights
 
-Home's **Explore airlines and price history** panel reads
-`GET /api/insights/airline-fares`. It requires `source`, `destination`, and
+The archive aggregation API `GET /api/insights/airline-fares` requires `source`, `destination`, and
 `cabin`; optional filters are `airline`, `min_days`, and `max_days`. It returns
 only recorded archive fares, with mean, median, and record count for each
 qualifying lead-time point. It never mixes in model estimates. Each point needs
@@ -244,7 +253,7 @@ The API has a liveness/readiness endpoint at `/api/health`. Set `IARA_ENV=produc
 
 ### Downloadable research artifacts
 
-The Explain my fare page offers the saved Stage 3 L7 pipeline, the held-out interpolation CSV, a Colab notebook, and a ZIP bundle. Provenance, exact feature order, pickle safety, and rebuild instructions are in [docs/research/model-artifacts.md](docs/research/model-artifacts.md). The CSV is held-out archive data, not the model's missing training dataset.
+The data and sources section on the Model page offers the saved Stage 3 L7 pipeline, the held-out interpolation CSV, a Colab notebook, and a ZIP bundle. Provenance, exact feature order, pickle safety, and rebuild instructions are in [docs/research/model-artifacts.md](docs/research/model-artifacts.md). The CSV is held-out archive data, not the model's missing training dataset.
 
 
 Public demo release preparation, route classifications, rate limits and manual recovery steps are documented in [docs/deployment/public-demo-checklist.md](docs/deployment/public-demo-checklist.md).

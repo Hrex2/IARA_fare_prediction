@@ -1,109 +1,109 @@
-import {expect,test} from '@playwright/test';
+import {expect, test} from '@playwright/test';
 
-test('Home hero and search fit desktop, laptop, tablet and mobile widths',async({page})=>{
-  await page.goto('/');
-  for(const width of [1440,1024,768,390]){
-    await page.setViewportSize({width,height:900});
-    await expect(page.getByRole('heading',{name:'Understand your fare. Plan with confidence.'})).toBeVisible();
-    const bounds=await page.evaluate(()=>{
-      const hero=document.querySelector('[data-hero-slideshow]')!.getBoundingClientRect();
-      const form=document.querySelector('#fare-search')!.getBoundingClientRect();
-      return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,heroLeft:hero.left,heroRight:hero.right,formLeft:form.left,formRight:form.right};
+for (const width of [1440, 390]) {
+  test(`Home passes the selected nearby fare to Explainable at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height: 850});
+    await page.goto('/');
+    const from = page.getByRole('combobox', {name: 'From', exact: true});
+    const to = page.getByRole('combobox', {name: 'To', exact: true});
+    const date = page.getByLabel('Departure date', {exact: true});
+    await expect(from).toHaveValue('Delhi');
+    const swap = page.getByRole('button', {name: 'Swap origin and destination'});
+    await swap.focus();
+    await page.keyboard.press('Enter');
+    await expect(from).toHaveValue('Mumbai');
+    await expect(to).toHaveValue('Delhi');
+    await page.getByRole('combobox', {name: 'Cabin', exact: true}).selectOption('Business');
+    await date.fill('2026-12-04');
+    await page.getByRole('button', {name: 'Estimate fares'}).click();
+
+    const results = page.getByRole('region', {name: 'Model estimates'});
+    await expect(results.getByText('Lowest model estimate', {exact: true})).toBeVisible();
+    const nearby = page.getByRole('list', {name: 'Departure dates'});
+    await expect(nearby.getByRole('button', {pressed: true})).toContainText('4 Dec 2026');
+    const otherDay = nearby.getByRole('button', {name: /^3 Dec 2026/});
+    const minimum = await otherDay.locator('strong').innerText();
+    await otherDay.click();
+    await expect(otherDay).toHaveAttribute('aria-pressed', 'true');
+    await expect(date).toHaveValue('2026-12-03');
+    await expect(results).toContainText('Mumbai → Delhi · Business · 3 Dec 2026');
+    await expect(results.getByText('Lowest model estimate').locator('..')).toContainText(minimum);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    // Select a reference beyond the lowest result to verify the ID is used instead of the rank.
+    const link = results.getByRole('link', {name: /Explain this fare/}).nth(1);
+    const href = new URL((await link.getAttribute('href'))!, page.url());
+    const row = link.locator('..');
+    const fare = await row.locator('strong').innerText();
+    const airline = await row.getByRole('heading').innerText();
+    const pending = page.waitForRequest(request => request.url().endsWith('/api/explanations/booking-time'));
+    await link.click();
+    expect((await pending).postDataJSON()).toMatchObject({
+      origin: 'Mumbai', destination: 'Delhi', cabin: 'Business', searched: '2026-11-28',
+      departure: '2026-12-03', comparison_date: '2026-11-28', option_id: Number(href.searchParams.get('option_id')),
     });
-    expect(bounds.scroll,`horizontal overflow at ${width}px`).toBeLessThanOrEqual(bounds.viewport);
-    expect(bounds.heroLeft,`hero clipped at ${width}px`).toBeGreaterThanOrEqual(0);
-    expect(bounds.heroRight,`hero clipped at ${width}px`).toBeLessThanOrEqual(bounds.viewport);
-    expect(bounds.formLeft,`search card clipped at ${width}px`).toBeGreaterThanOrEqual(0);
-    expect(bounds.formRight,`search card clipped at ${width}px`).toBeLessThanOrEqual(bounds.viewport);
-    await expect(page.getByLabel('From')).toBeVisible();
-    await expect(page.getByLabel('To')).toBeVisible();
-    await expect(page.getByLabel('Departure date')).toBeVisible();
-    await expect(page.getByLabel('Flight class')).toBeVisible();
-  }
-});
-
-test('submitted week survives day retries, selection, and draft edits',async({page})=>{
-  let weeks=0,fail=true;
-  await page.route('**/api/fares?**',async route=>{
-    const params=new URL(route.request().url()).searchParams;
-    const monday=params.get('departure')!;
-    const next=new Date(monday);
-    next.setUTCDate(next.getUTCDate()+1);
-    if(params.get('view')==='week'){
-      weeks++;
-      await route.fulfill({json:{days:[{date:monday,fare:1234},{date:next.toISOString().slice(0,10),fare:1234},{date:'2023-01-25',fare:null}],options:[],daysLeft:8}});
-    }else if(fail){
-      fail=false;
-      await new Promise(resolve=>setTimeout(resolve,300));
-      await route.fulfill({status:503,json:{detail:'Temporary outage'}});
-    }else{
-      await route.fulfill({json:{days:[],options:[{optionId:1,airline:'Reference airline',flight:'XX1',duration:2,fare:1234,referenceDate:'2023-01-24'}],daysLeft:9}});
+    await expect(page).toHaveURL(/\/explain\/ai\?/);
+    for (const refresh of [false, true]) {
+      if (refresh) await page.reload();
+      await expect(page.getByLabel('Historical reference')).toHaveValue(href.searchParams.get('option_id')!);
+      await expect(page.getByText('Airline / flight', {exact: true}).locator('..')).toContainText(airline);
+      await expect(page.getByText('Booking horizon', {exact: true}).locator('..')).toContainText('5 days before departure');
+      await expect(page.getByText('Comparison estimate', {exact: true}).locator('..')).toContainText(fare);
+      await expect(page.getByText('Mumbai → Delhi', {exact: true})).toBeVisible();
     }
+    await page.getByRole('link', {name: 'Explainable Code', exact: true}).click();
+    await expect(page.getByRole('heading', {name: 'Explainable Code', level: 1})).toBeVisible();
+    await expect(page.getByLabel('Historical reference')).toHaveCount(0);
+    await page.getByRole('link', {name: 'Explainable AI', exact: true}).click();
+    await expect(page.getByLabel('Historical reference')).toHaveValue(href.searchParams.get('option_id')!);
   });
-  await page.goto('/');
-  const from=page.getByRole('combobox',{name:'From',exact:true});
-  const to=page.getByRole('combobox',{name:'To',exact:true});
-  await from.selectOption('Mumbai');
-  await page.getByRole('link',{name:'Explore',exact:true}).click();
-  await expect(to).toBeFocused();
-  await expect(page.getByText('Choose two different cities.')).toBeVisible();
-  await to.selectOption('Delhi');
-  await page.getByRole('button',{name:'Swap origin and destination'}).click();
-  await expect(from).toHaveValue('Delhi');
-  await page.getByRole('button',{name:'Replay 2023 data'}).click();
-  await page.getByRole('button',{name:'Estimate fares'}).click();
-  await expect(page.getByText('Weekly low')).toHaveCount(2);
-  await expect(page.getByRole('button',{name:/No estimate/})).toBeDisabled();
-  await page.getByRole('button',{name:'Retry day'}).click();
-  const cell=page.getByRole('region',{name:'Compare nearby dates'}).getByRole('button',{name:/24 Jan/});
-  await cell.focus();
-  await cell.press('Enter');
-  await expect(cell).toBeFocused();
-  await expect(cell).toHaveAttribute('aria-pressed','true');
-  await expect(page.getByLabel('Departure date')).toHaveValue('2023-01-24');
-  const results=page.getByRole('region',{name:'Fare results'});
-  await expect(results.getByText('Reference airline · XX1')).toBeVisible();
-  await expect(results.locator('li b')).toHaveText(await cell.locator('strong').innerText());
-  expect(weeks).toBe(1);
-});
+}
 
-test('discards stale route responses and retries a failed clipped week',async({page})=>{
-  let calls=0;
-  await page.route('**/api/fares?**',async route=>{
-    const params=new URL(route.request().url()).searchParams;
-    if(params.get('view')==='week' && ++calls===1){
-      await route.fulfill({status:503,json:{detail:'Week unavailable'}});return;
+test('Home validates a search and recovers from an unavailable calendar request', async ({page}) => {
+  await page.goto('/');
+  const date = page.getByLabel('Departure date', {exact: true});
+  const submit = page.getByRole('button', {name: 'Estimate fares'});
+  await date.fill('');
+  await submit.click();
+  await expect(date).toBeFocused();
+  await expect(page.getByRole('alert')).toHaveText('Choose a departure date.');
+  await date.fill('2099-01-01');
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('Choose a departure between');
+  await date.fill('2026-12-04');
+  await page.route('**/api/fares?*', route => {
+    if (new URL(route.request().url()).searchParams.get('view') === 'week') {
+      return route.fulfill({status: 503, json: {detail: 'Calendar unavailable.'}});
     }
-    if(params.get('destination')==='Mumbai')await new Promise(done=>setTimeout(done,350));
-    await route.fulfill({json:{days:[{date:params.get('departure'),fare:1234}],options:[],daysLeft:1}});
+    return route.continue();
   });
-  await page.goto('/');
-  await page.getByRole('button',{name:'Estimate fares'}).click();
-  await page.getByRole('button',{name:'Retry nearby dates'}).click();
-  await expect(page.getByRole('region',{name:'Compare nearby dates'}).getByRole('button')).toHaveCount(1);
-  await expect(page.getByText('Weekly low')).toHaveCount(0);
-  await page.getByRole('combobox',{name:'To',exact:true}).selectOption('Chennai');
-  await page.getByRole('button',{name:'Estimate fares'}).click();
-  await page.getByRole('combobox',{name:'To',exact:true}).selectOption('Delhi');
-  await expect(page.getByRole('region',{name:'Fare results'}).locator('h2')).toHaveCount(0);
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('Nearby dates unavailable');
+  await expect(page.getByText('Lowest model estimate', {exact: true})).toBeVisible();
+  await page.unroute('**/api/fares?*');
+  await page.getByRole('button', {name: 'Retry dates'}).click();
+  await expect(page.getByRole('list', {name: 'Departure dates'})).toBeVisible();
 });
 
-test('real replay shows only supported dates and keyboard selection reproduces the daily minimum',async({page})=>{
+test('Home keeps price checks separate and shows a provider fare only when the API returns it', async ({page}) => {
   await page.goto('/');
-  await page.getByRole('button',{name:'Replay 2023 data'}).click();
-  const date=page.getByLabel('Departure date');
-  await date.fill('2023-02-23');
-  await page.getByRole('button',{name:'Estimate fares'}).click();
-  const cells=page.getByRole('region',{name:'Compare nearby dates'}).getByRole('button');
-  await expect(cells).toHaveCount(5);
-  const first=cells.first();
-  await first.focus();
-  await first.press('Enter');
-  await expect(first).toBeFocused();
-  await expect(first).toHaveAttribute('aria-pressed','true');
-  await expect(date).toHaveValue('2023-02-20');
-  const result=page.getByRole('region',{name:'Fare results'});
-  await expect(result.locator('li b').first()).toHaveText(await first.locator('strong').innerText());
-  await expect(result.locator('li strong').first()).not.toBeEmpty();
-  await expect(result.getByRole('status')).toContainText('reference options');
+  const date = page.getByLabel('Departure date', {exact: true});
+  await date.fill('2026-12-04');
+  await page.getByRole('button', {name: 'Estimate fares'}).click();
+  const check = page.getByRole('complementary', {name: 'Current fare check'});
+  const google = new URL((await check.getByRole('link', {name: 'Check on Google Flights'}).getAttribute('href'))!);
+  expect(google.origin).toBe('https://www.google.com');
+  expect(google.searchParams.get('q')).toContain('Delhi to Mumbai on 2026-12-04 Economy');
+  await page.route('**/api/observation?*', route => route.fulfill({json: null}));
+  await check.getByRole('button', {name: /Check matched quote/}).click();
+  await expect(check).toContainText('No verified quote returned');
+  await expect(check.getByText(/Verified fare for/)).toHaveCount(0);
+  await page.unroute('**/api/observation?*');
+  await page.route('**/api/observation?*', route => route.fulfill({
+    json: {fare: 7200, source: 'Google Flights', observedAt: '2026-11-28T09:00:00+05:30'},
+  }));
+  await page.getByRole('list', {name: 'Departure dates'}).getByRole('button', {name: /^3 Dec 2026/}).click();
+  await check.getByRole('button', {name: /Check matched quote/}).click();
+  await expect(check).toContainText('₹7,200.00');
+  await expect(page.getByRole('region', {name: 'Model estimates'}).getByText('Lowest model estimate')).toBeVisible();
 });

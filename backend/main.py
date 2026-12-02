@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException as StaticError
 
 from . import research as r
@@ -18,6 +18,7 @@ from .attributions import router as attribution_router
 from .explanations import router as explanation_router
 from .insights import router as insights_router
 from .flight_search import router as flight_search_router
+from .model_lab import router as lab_router
 from .observations import migrate as migrate_observations, router as observations_router
 from .watches import clock, router as watches_router
 from .quotes import observation, provider_configured
@@ -52,6 +53,7 @@ app.include_router(explanation_router)
 app.include_router(attribution_router)
 app.include_router(insights_router)
 app.include_router(flight_search_router)
+app.include_router(lab_router)
 Partition = Literal["interpolation", "extrapolation"]
 
 
@@ -140,8 +142,19 @@ if dist.is_dir():
     def frontend_entry():
         return FileResponse(dist / "index.html")
 
-    for path in ("/explore", "/research", "/research/paper", "/explain", "/watches"):
-        app.add_api_route(path, frontend_entry, methods=["GET"], include_in_schema=False)
+    for path in ("/", "/model", "/model/", "/model/lab", "/model/lab/", "/explain", "/explain/",
+                 "/explain/ai", "/explain/ai/", "/explain/code", "/explain/code/"):
+        app.add_api_route(path, frontend_entry, methods=["GET", "HEAD"], include_in_schema=False)
+
+    @app.api_route("/research", methods=["GET", "HEAD"], include_in_schema=False)
+    @app.api_route("/research/", methods=["GET", "HEAD"], include_in_schema=False)
+    def evaluation_redirect():
+        return RedirectResponse("/model#evaluation")
+
+    @app.api_route("/research/paper", methods=["GET", "HEAD"], include_in_schema=False)
+    @app.api_route("/research/paper/", methods=["GET", "HEAD"], include_in_schema=False)
+    def sources_redirect():
+        return RedirectResponse("/model#data-and-sources")
 
     class FrontendFiles(StaticFiles):
         async def get_response(self, path, scope):
