@@ -14,6 +14,23 @@ def test_health_check_is_available():
     assert response.json() == {"status": "ok"}
 
 
+def test_lifespan_migrates_and_loads_core_assets_before_health(monkeypatch):
+    from backend import main
+
+    calls = []
+    monkeypatch.setattr(main, "migrate_observations", lambda: calls.append("migration"))
+    monkeypatch.setattr(main.r, "catalog", lambda: calls.append("catalog"))
+    monkeypatch.setattr(main.r, "metrics", lambda: calls.append("metrics"))
+    monkeypatch.setattr(main.r, "model", lambda: calls.append("model"))
+
+    with TestClient(app) as client:
+        assert calls == ["migration", "catalog", "metrics", "model"]
+        response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_settings_separate_development_and_production_defaults():
     development = AppSettings.from_env({})
     production = AppSettings.from_env({"IARA_ENV": "production", "IARA_PUBLIC_DEMO": "true", "IARA_RATE_LIMIT_ENABLED": "true", "IARA_CORS_ORIGINS": "https://iara.example"})

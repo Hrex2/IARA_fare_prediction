@@ -1,6 +1,7 @@
 from datetime import date
 
 import numpy as np
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
@@ -34,6 +35,16 @@ def test_target_stays_out_of_inference_and_example_payload():
     assert list(research.model().feature_names_in_) == research.FEATURES
     sample = client.get("/api/examples").json()[0]
     assert not {"actual_fare", "recorded", "prediction", "predicted_fare"} & sample.keys()
+
+
+def test_optimized_catalog_matches_full_archive_rows_exactly():
+    columns = research.FEATURES + ["Date_of_journey", "Flight_code", "row_id"]
+    expected = pd.concat(
+        [research.records(partition)[columns] for partition in ("validation", "calibration", "interpolation")],
+        ignore_index=True,
+    ).drop_duplicates()
+    research.catalog.cache_clear()
+    pd.testing.assert_frame_equal(research.catalog(), expected)
 
 
 @pytest.mark.parametrize("view", ["week", "month"])

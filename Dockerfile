@@ -21,6 +21,6 @@ COPY --from=frontend-build /app/dist ./dist
 RUN mkdir -p /var/data
 ENV IARA_OBSERVATIONS_DB=/var/data/observations.sqlite3
 EXPOSE 10000
-CMD ["sh", "-c", "python -m backend.observations migrate && exec uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]
+CMD ["sh", "-c", "exec uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]
 
 

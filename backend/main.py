@@ -18,13 +18,14 @@ from .attributions import router as attribution_router
 from .explanations import router as explanation_router
 from .insights import router as insights_router
 from .flight_search import router as flight_search_router
-from .observations import router as observations_router
+from .observations import migrate as migrate_observations, router as observations_router
 from .watches import clock, router as watches_router
 from .quotes import observation, provider_configured
 from .security import ApiSecurityMiddleware
 
 @asynccontextmanager
 async def lifespan(_app):
+    migrate_observations()
     r.catalog()
     r.metrics()
     r.model()

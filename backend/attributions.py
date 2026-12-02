@@ -2,9 +2,7 @@
 from time import perf_counter
 from typing import Literal
 
-import numpy as np
 from fastapi import APIRouter, HTTPException
-from sklearn.linear_model import Ridge
 
 from . import research
 from .explanations import BookingTimeRequest, resolve_scenarios
@@ -16,6 +14,7 @@ NUMERIC = {"Days_left", "Duration_in_hours"}
 
 def shap_breakdown(frame, fare):
     import shap
+    import numpy as np
 
     pipeline = research.model()
     prep = pipeline.named_steps["preprocessor"]
@@ -46,6 +45,9 @@ def shap_breakdown(frame, fare):
 
 def lime_local(frame, fare):
     """Empirical-neighborhood LIME. All black-box evaluations are real catalog journeys."""
+    import numpy as np
+    from sklearn.linear_model import Ridge
+
     catalog = research.catalog()
     pool = catalog.loc[catalog.Days_left.between(1, research.HORIZON), research.FEATURES]
     pool = pool.drop_duplicates()
