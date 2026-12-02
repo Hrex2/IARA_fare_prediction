@@ -2,6 +2,8 @@
 
 **Status: local preparation only. No service has been created or deployed.** This checklist describes the limited public research demo and the checks required before a separately approved deployment.
 
+Phase 9 staging assessment and the separate, non-production Render blueprint are in [staging-deployment-report.md](staging-deployment-report.md) and [render.staging.yaml](../../render.staging.yaml). They do not create or authorize a Render service.
+
 ## 1. Architecture and enabled behavior
 
 - One Docker web service serves the built React app and FastAPI from the same origin.
