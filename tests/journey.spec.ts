@@ -62,11 +62,49 @@ test('Explore validates the draft and opens a current journey before estimation'
   await date.fill(valid);
   await page.getByRole('combobox',{name:'Flight class'}).selectOption('Business');
   await explore.click();
-  const link = page.getByRole('link',{name:'Check on Google Flights'});
+  const link = page.getByRole('link',{name:'View flights externally'}).last();
   await expect(link).toBeVisible();
   const target = new URL((await link.getAttribute('href'))!);
   expect(target.origin).toBe('https://www.google.com');
-  expect(target.searchParams.get('q')).toBe('Flights from Delhi to Mumbai on '+valid+' Business');
+  expect(target.searchParams.get('q')).toBe('Flights from Delhi to Mumbai on '+valid+' Business for 1 adult(s)');
+});
+
+test('live flight discovery stays explicitly unavailable without an approved provider',async({page})=>{
+  await page.goto('/');
+  await page.getByLabel('Adults').selectOption('2');
+  await page.getByRole('button',{name:'Estimate fares'}).click();
+  await expect(page.getByRole('heading',{name:'Live flight discovery'})).toBeVisible();
+  const pending=page.waitForRequest(request=>request.url().includes('/api/flights/search'));
+  await page.getByRole('button',{name:'Search live flights'}).click();
+  const request=await pending;
+  expect(request.method()).toBe('GET');
+  expect(new URL(request.url()).searchParams.get('adults')).toBe('2');
+  await expect(page.getByRole('alert')).toContainText('Live flight search unavailable.');
+  const external=page.getByRole('link',{name:'View flights externally'}).first();
+  const target=new URL((await external.getAttribute('href'))!);
+  expect(target.origin).toBe('https://www.google.com');
+  expect(target.searchParams.get('curr')).toBe('INR');
+  expect(target.searchParams.get('q')).toContain('for 2 adult(s)');
+  await expect(page.getByText(/You will leave IARA/)).toBeVisible();
+});
+
+test('live flight results distinguish a provider fare from the model estimate and show empty results',async({page})=>{
+  await page.route('**/api/flights/search*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+    status:'available',provider:'Mock provider',checkedAt:'2026-12-01T12:00:00Z',availabilityNote:'External flight information can change.',
+    options:[{airline:'Indigo',flightNumber:'6E123',departureAt:'2026-12-10T08:00:00+05:30',arrivalAt:'2026-12-10T10:00:00+05:30',durationMinutes:120,stops:0,cabin:'Economy',baggage:'15 kg',fare:5200,currency:'INR',modelEstimate:5600,modelUnavailableReason:null,externalUrl:null}]
+  })}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Estimate fares'}).click();
+  await page.getByRole('button',{name:'Search live flights'}).click();
+  await expect(page.getByText('Live results from Mock provider')).toBeVisible();
+  await expect(page.getByText('Live fare for 1 adult · Mock provider')).toBeVisible();
+  await expect(page.getByText('Model estimate ₹5,600.00 · estimate minus live fare ₹400.00')).toBeVisible();
+  await page.unroute('**/api/flights/search*');
+  await page.route('**/api/flights/search*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
+    status:'available',provider:'Mock provider',checkedAt:'2026-12-01T12:00:00Z',availabilityNote:'External flight information can change.',options:[]
+  })}));
+  await page.getByRole('button',{name:'Search live flights'}).click();
+  await expect(page.getByText('No matching live flights were returned.')).toBeVisible();
 });
 
 test('random examples use the applied filter and partition', async ({page})=>{

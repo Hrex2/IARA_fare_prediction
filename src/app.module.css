@@ -104,6 +104,9 @@
 .options{list-style:none;margin:9px 0 0;padding:0;max-height:265px;overflow:auto}
 .options li+li{border-top:1px solid #6082a448}
 .options li>div,.options button{width:100%;display:flex;gap:8px;justify-content:space-between;text-align:left;align-items:center;padding:8px;color:inherit}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:12px 0}
+.actions>a,.options li a{color:var(--blue-200,#9ccaff);text-underline-offset:3px}
+.options li>div{align-items:flex-start}
 .options button{border:1px solid transparent;background:transparent;border-radius:8px}
 .options button[aria-pressed=true]{border-color:#33dfec;background:#234158}
 .options small{display:block;margin-top:2px;font-size:.78rem}
@@ -124,7 +127,7 @@
 .day .heroText p{color:white;font-size:1rem;line-height:1.5}
 .day .dayContent{width:auto;margin:-16px var(--rail) 0}
 .day .searchCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid #d4dee8;border-radius:10px;padding:24px;background:white;box-shadow:var(--shadow-1)}
-.day .searchFields{grid-template-columns:minmax(0,1fr) 44px repeat(3,minmax(0,1fr));gap:8px}
+.day .searchFields{grid-template-columns:minmax(0,1fr) 44px repeat(4,minmax(0,1fr));gap:8px}
 .day .searchFields label,.day .swap{background:white;border:1px solid #708397;border-radius:8px}
 .day .swap{width:44px;height:44px}
 .day .searchFields label{padding:8px;gap:4px;min-width:0}

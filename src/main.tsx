@@ -26,6 +26,8 @@ type Quote = {fare:number; source:string; observedAt:string};
 const modelName = 'Stage 3 · L7 Random Forest';
 const shortDate = (value:string) => !value ? '' : new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value));
 function url(path:string, query:Record<string,string>){return '/api/'+path+'?'+new URLSearchParams(query);}
+function fareParams(query:Query){return {origin:query.origin,destination:query.destination,cabin:query.cabin,searched:query.searched,departure:query.departure};}
+function googleFlightsLink(query:Query){return 'https://www.google.com/travel/flights?'+new URLSearchParams({q:'Flights from '+query.origin+' to '+query.destination+' on '+query.departure+' '+query.cabin+' for '+query.adults+' adult(s)',curr:'INR'});}
 async function request<T>(path:string, signal?:AbortSignal, method='GET'):Promise<T>{
   const response=await fetch(path,{signal,method});
   if(!response.ok){const error=await response.json().catch(()=>null);throw new Error(typeof error?.detail==='string'?error.detail:'The service is unavailable. Try again.');}
@@ -55,6 +57,7 @@ function SearchCard({query,config,change,submit}:{query:Query;config:Config;chan
       <label><PlaneLanding/><span>To<Select ref={node=>{node?.setCustomValidity(query.origin===query.destination?'Choose two different cities.':config.cities.includes(query.destination)?'':'Choose a destination.');}} value={query.destination} onChange={e=>field('destination',e.target.value)}>{config.cities.map(city=><option key={city}>{city}</option>)}</Select></span></label>
       <label className={s.dateField}><CalendarDays/><span>Departure date<DatePicker ref={node=>{node?.setCustomValidity(!query.departure?'Choose a departure date.':query.departure<addDays(query.searched,1)||query.departure>addDays(query.searched,config.horizon)?'Choose a departure within the supported booking horizon.':'');}} required value={query.departure} min={addDays(query.searched,1)} max={addDays(query.searched,config.horizon)} onChange={e=>field('departure',e.target.value)}/></span></label>
       <label className={s.cabinField}><Ticket/><span>Flight class<Select ref={node=>{node?.setCustomValidity(config.cabins.includes(query.cabin)?'':'Choose a flight class.');}} value={query.cabin} onChange={e=>field('cabin',e.target.value)}>{config.cabins.map(cabin=><option key={cabin}>{cabin}</option>)}</Select></span></label>
+      <label className={s.passengerField}><span>Adults<Select value={query.adults} onChange={e=>field('adults',e.target.value)}>{Array.from({length:9},(_,i)=>String(i+1)).map(count=><option key={count} value={count}>{count} {count==='1'?'adult':'adults'}</option>)}</Select></span></label>
     </div>
 
     <Button className={s.primary} type="submit"><SearchIcon size={20}/>Estimate fares</Button>
@@ -71,6 +74,37 @@ function OptionList({options,choose,selected}:{options:Option[];choose?:(index:n
 }
 function OptionText({option}:{option:Option}){return <><span><strong>{option.airline}{option.flight?' · '+option.flight:''}</strong><small>{option.duration.toLocaleString('en-IN',{maximumFractionDigits:2})} h · Reference {shortDate(option.referenceDate)}</small></span><b>{money(option.fare)}</b></>;}
 
+type LiveFlight = {airline:string;flightNumber:string|null;departureAt:string;arrivalAt:string;durationMinutes:number;stops:number;cabin:string;baggage:string|null;fare:number;currency:string;modelEstimate:number|null;modelUnavailableReason:string|null;externalUrl:string|null};
+type LiveSearchResult = {status:string;provider:string;checkedAt:string;options:LiveFlight[];availabilityNote:string};
+function LiveFlightSearch({query,config}:{query:Query;config:Config}){
+  const [path,setPath]=useState<string|null>(null);const [attempt,retry]=useState(0);const [sort,setSort]=useState<'fare'|'departure'>('fare');const [nonStop,setNonStop]=useState(false);
+  const params={origin:query.origin,destination:query.destination,departure:query.departure,cabin:query.cabin,adults:query.adults,non_stop:String(nonStop),currency:'INR'};
+  const result=useResource<LiveSearchResult>(path,attempt);
+  const historical=query.searched===config.researchDate;
+  const options=[...(result.data?.options??[])].sort((a,b)=>sort==='fare'?a.fare-b.fare:a.departureAt.localeCompare(b.departureAt));
+  return <section className={s.panel} aria-labelledby="live-flight-title">
+    <div className={s.panelHeading}><h2 id="live-flight-title">Live flight discovery</h2><small>Separate from historical model estimates</small></div>
+    {historical?<Status>Live availability is not queried during a historical replay.</Status>:<>
+      <p>Search current provider availability for {query.origin} → {query.destination} on {shortDate(query.departure)}. IARA does not sell tickets or manage reservations.</p>
+      <div className={s.actions}><button type="button" onClick={()=>{setPath(url('flights/search',params));retry(value=>value+1);}}>Search live flights</button><a href={googleFlightsLink(query)} target="_blank" rel="noreferrer">View flights externally</a></div>
+      <label><input type="checkbox" checked={nonStop} onChange={event=>setNonStop(event.target.checked)}/> Nonstop only</label>
+      <small>You will leave IARA. External services control their own prices, availability and transactions.</small>
+      {result.path===path&&path&&result.error&&<Status error={'Live flight search unavailable. '+result.error}>Search did not return live flights.</Status>}
+      {result.path===path&&path&&result.error&&<button type="button" onClick={()=>retry(value=>value+1)}>Retry live search</button>}
+      {result.path===path&&path&&!result.error&&!result.data&&<Status>Searching live flights…</Status>}
+      {result.path===path&&path&&result.data&&<>
+        <p><FareBadge kind="verified"/> Live results from {result.data.provider} · checked {new Date(result.data.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
+        {result.data.options.length>0&&<label>Sort live options<Select value={sort} onChange={event=>setSort(event.target.value as 'fare'|'departure')}><option value="fare">Lowest fare</option><option value="departure">Earliest departure</option></Select></label>}
+        {!result.data.options.length?<Status>No matching live flights were returned.</Status>:<ul className={s.options}>{options.map((item,index)=>{
+          const difference=item.modelEstimate===null?null:item.modelEstimate-item.fare;
+          return <li key={item.airline+'|'+item.flightNumber+'|'+item.departureAt+'|'+index}><div><strong>{item.airline}{item.flightNumber?' · '+item.flightNumber:''}</strong><small>{new Date(item.departureAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})} → {new Date(item.arrivalAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})} IST</small><small>{Math.floor(item.durationMinutes/60)} h {item.durationMinutes%60} min · {item.stops===0?'Nonstop':item.stops+' stop(s)'} · {item.cabin}{item.baggage?' · '+item.baggage:''}</small><small>Live fare for {query.adults} {query.adults==='1'?'adult':'adults'} · {result.data!.provider}</small></div><div><strong>{money(item.fare)}</strong>{item.modelEstimate!==null?<small>Model estimate {money(item.modelEstimate)} · estimate minus live fare {money(difference!)}</small>:<small>{item.modelUnavailableReason??'Model estimate unavailable for these inputs.'}</small>}{item.externalUrl&&<a href={item.externalUrl} target="_blank" rel="noopener noreferrer">View flights externally</a>}</div></li>;
+        })}</ul>}
+        <small>{result.data.availabilityNote}</small>
+      </>}
+    </>}
+  </section>;
+}
+
 function Home({config,query,change,submitted,submit,selected,select}:SelectionProps & {config:Config;query:Query;change:(value:Query)=>void;submitted:Query|null;submit:(value:Query)=>void}){
   const [weeks]=useState(()=>new Map<string,Fares>());
   const [weekAttempt,retryWeek]=useState(0);
@@ -79,10 +113,10 @@ function Home({config,query,change,submitted,submit,selected,select}:SelectionPr
   if(submitted){
     const monday=addDays(submitted.departure,-((new Date(submitted.departure).getUTCDay()+6)%7));
     const firstSupported=addDays(submitted.searched,1);
-    weekPath=url('fares',{...submitted,departure:monday<firstSupported?firstSupported:monday,view:'week'});
+    weekPath=url('fares',{...fareParams(submitted),departure:monday<firstSupported?firstSupported:monday,view:'week'});
   }
   const week=useResource<Fares>(weekPath,weekAttempt,weeks);
-  const day=useResource<Fares>(submitted?url('fares',submitted):null,dayAttempt);
+  const day=useResource<Fares>(submitted?url('fares',fareParams(submitted)):null,dayAttempt);
   const days=week.data?.days??[];
   const prices=days.flatMap(item=>item.fare===null?[]:[item.fare]);
   const lowest=Math.min(...prices);
@@ -105,12 +139,13 @@ function Home({config,query,change,submitted,submit,selected,select}:SelectionPr
         <p className={s.srOnly} role="status">{submitted && day.data ? options.length+' reference options for '+shortDate(submitted.departure):''}</p>
         {submitted && (day.error?<div role="alert">{day.error} <button onClick={()=>retryDay(n=>n+1)}>Retry day</button></div>:!day.data?<Status>Estimating fares…</Status>:<Card className={s.lightPanel}>
           <h2>{submitted.origin} → {submitted.destination}</h2><p>{new Date(submitted.departure).toLocaleDateString('en-IN',{dateStyle:'full',timeZone:'UTC'})} · {submitted.cabin}</p>
-          <p>Historical reference options with no booking availability</p>
+          <p>Historical reference options with no booking availability. The saved fare model uses its archived fare basis; passenger count is not a model input.</p>
           {!options.length?<Status>No historical options for this departure. Choose another date.</Status>:<ol className={s.ranked}>{options.slice(0,3).map(row)}</ol>}
           {options.length>3 && <details key={submitted.departure} open={selected && options.slice(3).some(o=>o.optionId===selected.optionId)?true:undefined}><summary>Show all {options.length} options</summary><ol start={4} className={s.ranked}>{options.slice(3).map((option,i)=>row(option,i+3))}</ol></details>}
           {selected && <a href="/explain" onClick={()=>select(selected)}>Explain my fare</a>}
         </Card>)}
       </section>
+      {submitted&&<LiveFlightSearch query={submitted} config={config}/>}
       <div className={s.footer}>{modelName}<a href="/research#evaluation">How accurate are these estimates?</a></div>
       <HomeInsights query={query} cities={config.cities} cabins={config.cabins}/>
     </div></main>;
@@ -183,12 +218,12 @@ function Explore({query,change,historical,selected,select}:SelectionProps & {his
   const [view,setView]=useState<View>('day');
   const [mode,setMode]=useState<'route'|'flight'>(selected?'flight':'route');
 
-  const result=useResource<Fares>(url('fares',{...query,view}));
+  const result=useResource<Fares>(url('fares',{...fareParams(query),view}));
   const options=result.data?.options??[];
   const index=mode==='flight'&&selected?options.findIndex(o=>o.optionId===selected.optionId):0;
   const option=options[index];
-  const quote=useResource<Quote|null>(option&&!historical?url('observation',{...query,option:String(index)}):null);
-  const flightLink='https://www.google.com/travel/flights?'+new URLSearchParams({q:'Flights from '+query.origin+' to '+query.destination+' on '+query.departure+' '+query.cabin,curr:'INR'});
+  const quote=useResource<Quote|null>(option&&!historical?url('observation',{...fareParams(query),option:String(index)}):null);
+  const flightLink=googleFlightsLink(query);
   const max=Math.max(1,...(result.data?.days.map(day=>day.fare??0)??[]));
   return <main className={s.nightMain}>
     <div className={s.title}><div className={s.titleIcon}><MapPin size={30}/></div><div><h1>Explore fares</h1><p>{query.origin} <ArrowRight size={15}/> {query.destination} · {query.cabin}</p></div></div>
@@ -200,7 +235,7 @@ function Explore({query,change,historical,selected,select}:SelectionProps & {his
       <div className={s.exploreStack}>
         <section className={s.panel}><div className={s.panelHeading}><h2>Price comparison</h2><small>{shortDate(query.departure)}</small></div>
           {result.error||!result.data?<Status error={result.error}>Loading fare estimates…</Status>:!option?<Status>No reference options for this departure date.</Status>:<>
-            <div className={s.compare}><div><FareBadge kind="estimate"/><strong>{money(option.fare)}</strong><small>{mode==='route'?'Lowest for this route':option.airline+(option.flight?' · '+option.flight:'')}</small></div><div><span><span className={s.google}>G</span> Google Flights</span><strong aria-label="Observed Google Flights fare">{quote.data?money(quote.data.fare):''}</strong>{quote.data?<small><FareBadge kind="verified"/> {quote.data.source} · {new Date(quote.data.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</small>:historical?<small>Historical search · no archived quote</small>:<a href={flightLink} target="_blank" rel="noreferrer">Check on Google Flights</a>}</div></div>
+            <div className={s.compare}><div><FareBadge kind="estimate"/><strong>{money(option.fare)}</strong><small>{mode==='route'?'Lowest for this route':option.airline+(option.flight?' · '+option.flight:'')}</small></div><div><span><span className={s.google}>G</span> Google Flights</span><strong aria-label="Observed Google Flights fare">{quote.data?money(quote.data.fare):''}</strong>{quote.data?<small><FareBadge kind="verified"/> {quote.data.source} · {new Date(quote.data.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</small>:historical?<small>Historical search · no archived quote</small>:<><a href={flightLink} target="_blank" rel="noreferrer">View flights externally</a><small>You will leave IARA; external services control prices, availability and transactions.</small></>}</div></div>
             <a href="/explain" onClick={()=>select(option)}>Explain my fare</a>
             {quote.data&&<p>Estimate minus observed fare <strong>{money(option.fare-quote.data.fare)}</strong></p>}
           </>}
@@ -236,7 +271,7 @@ function App(){
   const [selection,setSelection]=useState<{option:Option;from:'home'|'explore'}>();
   const [draft,setDraft]=useState<Query|null>(null);
   const [submitted,setSubmitted]=useState<Query|null>(null);
-  const initial:Query|null=config.data?{origin:'Delhi',destination:'Mumbai',cabin:'Economy',searched:config.data.today,departure:config.data.defaultDeparture}:null;
+  const initial:Query|null=config.data?{origin:'Delhi',destination:'Mumbai',cabin:'Economy',searched:config.data.today,departure:config.data.defaultDeparture,adults:'1'}:null;
   const query=draft??initial;
   const search=submitted??query;
   return <div onClick={follow} className={page==='/'?s.day:s.night}><Header route={route}/>

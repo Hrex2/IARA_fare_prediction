@@ -15,7 +15,7 @@ export default function Explain({query,option,from,horizon,watchAvailability}:Pr
   const [date,setDate]=useState(query.searched);
   const [state,setState]=useState<{key:string;result?:Result;error?:string}>();
   const valid=date>=first && date<=last;
-  const body=option && valid ? JSON.stringify({...query,option_id:option.optionId,comparison_date:date}) : '';
+  const body=option && valid ? JSON.stringify({origin:query.origin,destination:query.destination,cabin:query.cabin,searched:query.searched,departure:query.departure,option_id:option.optionId,comparison_date:date}) : '';
   useEffect(()=>{
     if(!body)return;
     const controller=new AbortController();

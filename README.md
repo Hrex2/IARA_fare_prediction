@@ -77,6 +77,10 @@ The default price check opens Google Flights. Observed price and the price diffe
 
 The adapter calls the provider with airport codes `origin` and `destination`, ISO `date`, research `cabin`, normalized `flight` code, `currency=INR`, and `fare_basis`. The provider must verify the complete itinerary, including any legs, and return the same fields plus `source: "Google Flights"`, `exact_itinerary: true`, a positive numeric `amount`, and a timezone-aware ISO `observed_at`. Where the provider cannot verify the match, it must return an unavailable result. An airline-level match cannot supply a price. Credentials belong in the FastAPI process environment.
 
+## Live flight discovery
+
+The additive read-only `GET /api/flights/search` contract is disabled by default because no approved provider or verified India route coverage is configured. See [flight discovery integration notes](docs/integrations/flight-discovery.md) for its criteria, normalized response, server-only configuration, provider assessment, and external-link behavior. The Home page keeps historical model estimates separate from live provider fares. It does not imply booking availability.
+
 ## Missing artifacts and checks
 
 No model artifacts are missing for the implemented app. The raw training CSV and the earlier corrected notebook's exported app bundles were absent from the workspace. Neither is required for Stage 3 inference or held-out evaluation. A Google Flights quote provider, credentials, and verified fare-basis metadata were also absent, so live observed fare matching requires configuration.

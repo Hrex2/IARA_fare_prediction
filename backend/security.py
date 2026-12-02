@@ -55,7 +55,7 @@ class ApiSecurityMiddleware:
             return None
         if path in {"/api/explanations/shap", "/api/explanations/lime", "/api/explanations/booking-time"}:
             return "explanation"
-        if path == "/api/fares" or (path.startswith("/api/examples/") and path.endswith("/reveal")):
+        if path in {"/api/fares", "/api/flights/search"} or (path.startswith("/api/examples/") and path.endswith("/reveal")):
             return "compute"
         return "general"
 

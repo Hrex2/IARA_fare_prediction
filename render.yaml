@@ -39,6 +39,8 @@ services:
         value: /var/data/observations.sqlite3
       - key: IARA_CORS_ORIGINS
         value: ""
+      - key: IARA_FLIGHT_SEARCH_ENABLED
+        value: "false"
       - key: IARA_GOOGLE_FLIGHTS_QUOTE_URL
         sync: false
       - key: IARA_GOOGLE_FLIGHTS_QUOTE_TOKEN
