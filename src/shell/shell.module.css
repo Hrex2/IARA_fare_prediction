@@ -1,0 +1,30 @@
+.header,.footer,.researchNav,.notice {padding-inline:max(16px,calc((100% - 1120px)/2))}
+.header {display:flex;align-items:center;gap:var(--space-6);background:var(--navy-900);color:white;min-height:64px;--focus-color:var(--cyan-500)}
+.brand {gap:8px;text-decoration:none;font:800 var(--text-lg) var(--font-head);letter-spacing:-.04em}
+.brand svg {color:var(--cyan-500)}
+.nav,.menuLinks,.researchNav,.footer {display:flex;align-items:center;gap:var(--space-3)}
+.nav a,.menuLinks a,.researchNav a {padding:8px 12px;min-height:44px;align-items:center;text-decoration:none;font-weight:650}
+.nav a[aria-current],.researchNav a[aria-current],.menuLinks a[aria-current] {text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.nav a:hover,.footer a:hover {text-decoration:underline}
+.skip {position:fixed;left:1rem;top:0;transform:translateY(-120%);z-index:10;background:white;color:var(--text);padding:12px;--focus-color:var(--cyan-700)}
+.skip:focus {transform:translateY(4px)}
+.menu {display:none;background:transparent;border:1px solid #9fb4c8;border-radius:var(--radius);color:white;padding-inline:12px;align-items:center;gap:6px}
+.menuLinks {flex-direction:column;align-items:stretch;min-width:min(14rem,70vw);margin-block:12px}
+.researchNav {background:var(--aviation-700);color:white}
+.footer {margin-top:var(--space-8);padding-block:12px;background:var(--navy-900);color:white;flex-wrap:wrap;--focus-color:var(--cyan-500)}
+.footer span {margin-right:auto;font-weight:700}
+.notice {padding-block:48px;display:grid;gap:16px}
+.notice a,.footer a {width:fit-content}
+@media(max-width:40.99rem){
+  .header {gap:6px}.brand {margin-right:auto}.nav a:not([data-quick=true]) {display:none}
+  .menu {display:inline-flex}.footer span {flex-basis:100%}
+}
+
+:global(:root) {view-transition-name:none}
+:global(#page-content) {view-transition-name:traveler-page}
+:global(::view-transition) {pointer-events:none}
+:global(::view-transition-group(traveler-page)) {animation:none}
+:global(::view-transition-old(traveler-page)) {animation:fadeOut var(--dur-page-exit) var(--ease-exit) both}
+:global(::view-transition-new(traveler-page)) {animation:fadeIn var(--dur-fast) var(--ease-enter) both}
+@keyframes fadeIn {from{opacity:0}to{opacity:1}}
+@keyframes fadeOut {from{opacity:1}to{opacity:0}}

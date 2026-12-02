@@ -2,13 +2,16 @@
 
 IARA compares model estimates for domestic routes across India and demonstrates the original Stage 3 L7 model on held-out records. The frontend uses React, TypeScript, Vite and CSS Modules. FastAPI runs the archived Python pipeline. The day-sky airplane artwork comes from the supplied mockup.
 
+The [integrated traveler demo](docs/phase5.md) includes the December fixture, SHAP and LIME explanations, fare watches, and deterministic verification commands.
+
 ## Local setup
 
-Use Python 3.12 and Node.js 22 or later. Run these commands in PowerShell from the project root.
+Use Python 3.12 and Node.js 22 or later. Install runtime and test dependencies in a development environment with these PowerShell commands from the project root.
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install --upgrade pip==26.3
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 npm.cmd ci
 ```
 
@@ -74,6 +77,10 @@ The default price check opens Google Flights. Observed price and the price diffe
 
 The adapter calls the provider with airport codes `origin` and `destination`, ISO `date`, research `cabin`, normalized `flight` code, `currency=INR`, and `fare_basis`. The provider must verify the complete itinerary, including any legs, and return the same fields plus `source: "Google Flights"`, `exact_itinerary: true`, a positive numeric `amount`, and a timezone-aware ISO `observed_at`. Where the provider cannot verify the match, it must return an unavailable result. An airline-level match cannot supply a price. Credentials belong in the FastAPI process environment.
 
+## Live flight discovery
+
+The additive read-only `GET /api/flights/search` contract is disabled by default because no approved provider or verified India route coverage is configured. See [flight discovery integration notes](docs/integrations/flight-discovery.md) for its criteria, normalized response, server-only configuration, provider assessment, and external-link behavior. The Home page keeps historical model estimates separate from live provider fares. It does not imply booking availability.
+
 ## Missing artifacts and checks
 
 No model artifacts are missing for the implemented app. The raw training CSV and the earlier corrected notebook's exported app bundles were absent from the workspace. Neither is required for Stage 3 inference or held-out evaluation. A Google Flights quote provider, credentials, and verified fare-basis metadata were also absent, so live observed fare matching requires configuration.
@@ -87,3 +94,157 @@ npx.cmd playwright install chromium
 $env:Path = (Resolve-Path .\.venv\Scripts).Path + ';' + $env:Path
 npm.cmd run test:browser
 ```
+
+## Deployment preparation
+
+The app has a single-origin Docker deployment blueprint for Render. See the [deployment guide](docs/deployment.md) for architecture tradeoffs, environment settings, local container commands, health checks, and manual deployment steps. No hosted service is created or deployed by this repository configuration.
+
+## Local fixture observation history
+
+From a fresh checkout of the Phase 1 branch, use Python 3.12 in PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip==26.3
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m backend.observations migrate
+.\.venv\Scripts\python.exe -m backend.observations ingest initial
+.\.venv\Scripts\python.exe -m backend.observations ingest initial
+.\.venv\Scripts\python.exe -m backend.observations ingest all
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+In another PowerShell terminal:
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:8000/api/observations/latest?search_id=dec04-del-bom&dataset=fixture' | ConvertTo-Json -Depth 6
+```
+
+The local SQLite file is `var/observations.sqlite3` relative to the working directory.
+Set `IARA_OBSERVATIONS_DB` in both processes to use a different path. Migration and
+ingestion can be repeated, including after stopping and restarting FastAPI.
+The command prints the latest state after ingestion. The API defaults to the
+production partition, which is empty in Phase 1. Select `dataset=fixture` explicitly.
+
+All example records come from the synthetic IARA fixture provider. They describe a
+one-way DEL–BOM flight on 4 December 2026, Economy, one adult, taxes included,
+nonrefundable, with 15 kg baggage. Search criteria include the complete ordered
+itinerary with scheduled times, marketing and operating flights, cabin, currency
+and fare basis. Amounts are stored in paise and returned in rupees. The successful
+timestamps are 09:00 and 10:00 IST on 28 November, both at ₹4,500. The four subsequent
+hourly checks reject mismatched segments, cabin, currency and fare basis. The 15:00
+IST attempt records a provider failure. Times in the API are UTC.
+
+Use `ingest hour-later`, `wrong-itinerary`, `wrong-cabin`, `wrong-currency`,
+`wrong-basis` or `failure` as individual cases (each after the word `ingest`).
+A retry of an identical event does not increase the row count. A different
+provider observation time creates a new history entry even at the same price.
+An available observation is the last comparable historical success. Check
+`latest_attempt` separately for subsequent failures. A search without a
+success returns `status: unavailable` and a null observation.
+
+## Local fare watches and book-by reminders (Phase 2)
+
+Use the Python setup above, bind FastAPI to loopback, and run schema migration
+before using watches. The API uses the single identity `local-test-user`. All
+watches read only the IARA fixture provider's validated synthetic observations.
+Prices in watch requests and events are integer paise (₹4,500 = 450000).
+Each polling command runs once and prints the durable local notification sink.
+
+For a reproducible run, use a fresh DB path. In terminal A:
+
+```powershell
+$env:IARA_OBSERVATIONS_DB = "$PWD/var/phase2-demo.sqlite3"
+$env:IARA_WATCH_NOW = "2026-11-28T08:00:00+05:30"
+.\.venv\Scripts\python.exe -m backend.observations migrate
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8139
+```
+
+In terminal B, from the same worktree:
+
+```powershell
+$env:IARA_OBSERVATIONS_DB = "$PWD/var/phase2-demo.sqlite3"
+$url = 'http://127.0.0.1:8139/api/watches'
+foreach ($target in 450000,400000) {
+    $body = @{kind='target'; target_minor=$target; deadline='2026-12-01T18:00:00+05:30'; timezone='Asia/Kolkata'} | ConvertTo-Json
+    Invoke-RestMethod -Method Post -Uri $url -ContentType application/json -Body $body
+}
+.\.venv\Scripts\python.exe -m backend.observations ingest all
+.\.venv\Scripts\python.exe -m backend.watches --at '2026-11-28T09:00:00+05:30'
+.\.venv\Scripts\python.exe -m backend.watches --at '2026-12-01T18:00:00+05:30'
+Invoke-RestMethod $url | ConvertTo-Json -Depth 6
+```
+
+`POST /api/watches` also accepts `kind: drop` or `kind: reminder` with the same
+deadline and no target. The default fixed search is `dec04-del-bom`. For a
+range, add both `first_date` and `last_date` (inclusive ISO dates). The reference
+search supplies route, cabin, currency and fare basis. Range watches allow other
+matching flights and identify the flight and date behind each comparison.
+`ingest drop` adds a 16:00 IST ₹4,499 check on AI805 for 4 December.
+`ingest alternate` adds a 17:00 IST ₹4,499 check on AI807 for 5 December.
+Cancel a watch with `DELETE /api/watches/{id}`. Verify with
+`.\.venv\Scripts\python.exe -m pytest -q`.
+
+**Timing rules.** All persisted watch instants are UTC. The original IANA zone
+is retained. The inclusive target window runs from creation through the
+deadline. A check must have been both observed and retrieved by the evaluation
+cutoff (the earlier of worker time and deadline). Stored eligible quotes,
+including one exactly at the deadline, take precedence over fallback reminders.
+An outage leaves the last successful observation time available. A date-only
+reminder fires independently of prices.
+
+Drop watches start with the latest known eligible observation per itinerary,
+choosing the lowest of those for a flexible watch. When none exists, the
+earliest eligible observation establishes the baseline (lowest fare for
+simultaneous options). A strictly later, strictly cheaper observation triggers.
+Fixed watches expire at departure. Ranges use India-local travel dates,
+exclude each departed flight at evaluation, and expire at the end of the
+last travel day. Expiry takes precedence when an overdue worker resumes.
+Each match or reminder closes the one-shot watch.
+
+SQLite write transactions serialize decisions. A unique outbox event and
+terminal watch state commit together. A second transaction inserts the local
+sink entry and marks delivery. Failures roll back delivery so the next
+invocation can retry. Cancellation also suppresses an undelivered event.
+The sink is a local SQLite table with one logical notification per watch.
+The worker is invoked manually; deadlines are processed when it runs.
+
+## Explain my fare
+
+Select a historical option in Home's fare results or Explore's Flight view and
+open **Explain my fare**. The comparison defaults to the original booking date.
+Changing it recalculates the estimate for the same reference row. Both booking
+dates must fall from 1 through 40 days before departure.
+
+`POST /api/explanations/booking-time` accepts the original fare search fields
+(`origin`, `destination`, `cabin`, `searched`, `departure`), the integer
+`option_id` from the selected result's `optionId`, and `comparison_date`.
+The signed INR difference is the comparison estimate minus the original estimate.
+The reference identifier comes from the bundled L7 dataset and is checked against
+the original journey. A missing match returns HTTP 404, an ambiguous match 409,
+and an unsupported horizon 422.
+
+## Airline Insights
+
+Home's **Explore airlines and price history** panel reads
+`GET /api/insights/airline-fares`. It requires `source`, `destination`, and
+`cabin`; optional filters are `airline`, `min_days`, and `max_days`. It returns
+only recorded archive fares, with mean, median, and record count for each
+qualifying lead-time point. It never mixes in model estimates. Each point needs
+at least five records and each airline series needs at least five distinct
+qualifying lead-time points. The interpolation 1–40-day and extrapolation
+41–50-day partitions remain separate. Thin groups return an empty series with
+an unavailable reason; unsupported filters return HTTP 422.
+
+See [the Phase 3b endpoint contract, archive audit and thresholds](docs/redesign/phase-3b-airline-insights.md).
+
+## Production configuration
+
+The API has a liveness/readiness endpoint at `/api/health`. Set `IARA_ENV=production` to disable interactive API documentation and return generic details for unexpected server errors. Optional CORS origins are exact comma-separated origins in `IARA_CORS_ORIGINS`; leave this empty when serving the built frontend and API from the same host. The API never reads `.env` automatically. See [.env.example](.env.example) and the [deployment guide](docs/deployment.md) for environment setup, the Docker build, Render configuration, persistent SQLite storage, and deployment limitations. No deployment is performed by the repository configuration (`autoDeployTrigger: off`). See the [SQLite operations guide](docs/operations/sqlite-backup-restore.md), [dependency security review](docs/operations/dependency-security.md), [authentication decision](docs/architecture/authentication-decision.md), and [notification architecture](docs/architecture/fare-watch-notifications.md) before any deployment decision.
+
+### Downloadable research artifacts
+
+The Explain my fare page offers the saved Stage 3 L7 pipeline, the held-out interpolation CSV, a Colab notebook, and a ZIP bundle. Provenance, exact feature order, pickle safety, and rebuild instructions are in [docs/research/model-artifacts.md](docs/research/model-artifacts.md). The CSV is held-out archive data, not the model's missing training dataset.
+
+
+Public demo release preparation, route classifications, rate limits and manual recovery steps are documented in [docs/deployment/public-demo-checklist.md](docs/deployment/public-demo-checklist.md).

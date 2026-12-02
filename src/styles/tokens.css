@@ -1,0 +1,76 @@
+@font-face{font-family:'DM Sans';src:url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2') format('woff2');font-weight:100 1000;font-display:swap}
+@font-face{font-family:Manrope;src:url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');font-weight:200 800;font-display:swap}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --navy-900: #101e35;
+  --aviation-700: #183451;
+  --cyan-500: #19bbd0;
+  --cyan-700: #0b7285;
+  --bg: #f4f7fb;
+  --surface: #fff;
+  --border: #e2e8f0;
+  --control-border: #667588;
+  --text: var(--navy-900);
+  --text-secondary: #566275;
+  --disabled-text: #49566a;
+  --disabled-bg: #e3e8ef;
+  --night-secondary: #b4c8df;
+  --success: #16a675;
+  --warning: #e5a13a;
+  --error: #d94b4b;
+  --error-text: #922e36;
+  --badge-estimate-bg: #ddf3f7;
+  --badge-estimate-fg: #0b7285;
+  --badge-historical-bg: #fbefd8;
+  --badge-historical-fg: #8a5a00;
+  --badge-verified-bg: #d9f2e8;
+  --badge-verified-fg: #0b6b4c;
+  --radius: 12px;
+  --shadow-1: 0 2px 8px rgb(16 30 53 / 6%);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --font-head: Manrope, system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --text-xs: .75rem;
+  --text-sm: .875rem;
+  --text-base: 1rem;
+  --text-md: 1.125rem;
+  --text-lg: 1.5rem;
+  --text-xl: 2rem;
+  --text-2xl: 3rem;
+  --text-3xl: 4rem;
+  --target: 44px;
+  --focus-color: var(--cyan-700);
+  --dur-instant: 80ms;
+  --dur-fast: 150ms;
+  --dur-page-exit: 100ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+  --dur-hero-hold: 7000ms;
+  --dur-hero-fade: 1500ms;
+  --stagger: 40ms;
+  --ease-standard: cubic-bezier(.2,0,0,1);
+  --ease-enter: cubic-bezier(0,0,.2,1);
+  --ease-exit: cubic-bezier(.4,0,1,1);
+}
+:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-page-exit: 0ms; --dur-instant: 0ms; --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms;
+    --dur-hero-hold: 0ms; --dur-hero-fade: 0ms; --stagger: 0ms;
+  }
+  *, *::before, *::after {
+    animation-duration: 0s !important; animation-iteration-count: 1 !important;
+    transition-duration: 0s !important; scroll-behavior: auto !important;
+  }
+}

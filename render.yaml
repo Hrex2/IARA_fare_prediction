@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: iara
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    autoDeployTrigger: 'off'
+    healthCheckPath: /api/health
+    disk:
+      name: iara-observations
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: IARA_ENV
+        value: production
+      - key: IARA_PUBLIC_DEMO
+        value: "true"
+      - key: IARA_RATE_LIMIT_ENABLED
+        value: "true"
+      - key: IARA_RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: IARA_RATE_LIMIT_REQUESTS_PER_MINUTE
+        value: "120"
+      - key: IARA_COMPUTE_LIMIT_REQUESTS_PER_MINUTE
+        value: "30"
+      - key: IARA_EXPLANATION_LIMIT_REQUESTS_PER_MINUTE
+        value: "8"
+      - key: IARA_EXPLANATION_CONCURRENCY
+        value: "1"
+      - key: IARA_MAX_API_BODY_BYTES
+        value: "65536"
+      - key: IARA_MAX_API_QUERY_BYTES
+        value: "2048"
+      - key: IARA_TRUSTED_PROXY_CIDRS
+        value: ""
+      - key: IARA_LOG_LEVEL
+        value: INFO
+      - key: IARA_OBSERVATIONS_DB
+        value: /var/data/observations.sqlite3
+      - key: IARA_CORS_ORIGINS
+        value: ""
+      - key: IARA_FLIGHT_SEARCH_ENABLED
+        value: "false"
+      - key: IARA_GOOGLE_FLIGHTS_QUOTE_URL
+        sync: false
+      - key: IARA_GOOGLE_FLIGHTS_QUOTE_TOKEN
+        sync: false
+      - key: IARA_GOOGLE_FLIGHTS_FARE_BASIS
+        sync: false
