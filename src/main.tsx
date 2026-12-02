@@ -11,7 +11,6 @@ import s from './app.module.css';
 import Explain from './Explain';
 import Watches from './Watches';
 import {HeroSlideshow} from './HeroSlideshow';
-import HomeInsights from './HomeInsights';
 import {money,addDays,type Query,type Option} from './journey';
 type SelectionProps = {selected?:Option; select:(option:Option)=>void};
 type View = 'day' | 'week' | 'month';
@@ -74,37 +73,6 @@ function OptionList({options,choose,selected}:{options:Option[];choose?:(index:n
 }
 function OptionText({option}:{option:Option}){return <><span><strong>{option.airline}{option.flight?' · '+option.flight:''}</strong><small>{option.duration.toLocaleString('en-IN',{maximumFractionDigits:2})} h · Reference {shortDate(option.referenceDate)}</small></span><b>{money(option.fare)}</b></>;}
 
-type LiveFlight = {airline:string;flightNumber:string|null;departureAt:string;arrivalAt:string;durationMinutes:number;stops:number;cabin:string;baggage:string|null;fare:number;currency:string;modelEstimate:number|null;modelUnavailableReason:string|null;externalUrl:string|null};
-type LiveSearchResult = {status:string;provider:string;checkedAt:string;options:LiveFlight[];availabilityNote:string};
-function LiveFlightSearch({query,config}:{query:Query;config:Config}){
-  const [path,setPath]=useState<string|null>(null);const [attempt,retry]=useState(0);const [sort,setSort]=useState<'fare'|'departure'>('fare');const [nonStop,setNonStop]=useState(false);
-  const params={origin:query.origin,destination:query.destination,departure:query.departure,cabin:query.cabin,adults:query.adults,non_stop:String(nonStop),currency:'INR'};
-  const result=useResource<LiveSearchResult>(path,attempt);
-  const historical=query.searched===config.researchDate;
-  const options=[...(result.data?.options??[])].sort((a,b)=>sort==='fare'?a.fare-b.fare:a.departureAt.localeCompare(b.departureAt));
-  return <section className={s.panel} aria-labelledby="live-flight-title">
-    <div className={s.panelHeading}><h2 id="live-flight-title">Live flight discovery</h2><small>Separate from historical model estimates</small></div>
-    {historical?<Status>Live availability is not queried during a historical replay.</Status>:<>
-      <p>Search current provider availability for {query.origin} → {query.destination} on {shortDate(query.departure)}. IARA does not sell tickets or manage reservations.</p>
-      <div className={s.actions}><button type="button" onClick={()=>{setPath(url('flights/search',params));retry(value=>value+1);}}>Search live flights</button><a href={googleFlightsLink(query)} target="_blank" rel="noreferrer">View flights externally</a></div>
-      <label><input type="checkbox" checked={nonStop} onChange={event=>setNonStop(event.target.checked)}/> Nonstop only</label>
-      <small>You will leave IARA. External services control their own prices, availability and transactions.</small>
-      {result.path===path&&path&&result.error&&<Status error={'Live flight search unavailable. '+result.error}>Search did not return live flights.</Status>}
-      {result.path===path&&path&&result.error&&<button type="button" onClick={()=>retry(value=>value+1)}>Retry live search</button>}
-      {result.path===path&&path&&!result.error&&!result.data&&<Status>Searching live flights…</Status>}
-      {result.path===path&&path&&result.data&&<>
-        <p><FareBadge kind="verified"/> Live results from {result.data.provider} · checked {new Date(result.data.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
-        {result.data.options.length>0&&<label>Sort live options<Select value={sort} onChange={event=>setSort(event.target.value as 'fare'|'departure')}><option value="fare">Lowest fare</option><option value="departure">Earliest departure</option></Select></label>}
-        {!result.data.options.length?<Status>No matching live flights were returned.</Status>:<ul className={s.options}>{options.map((item,index)=>{
-          const difference=item.modelEstimate===null?null:item.modelEstimate-item.fare;
-          return <li key={item.airline+'|'+item.flightNumber+'|'+item.departureAt+'|'+index}><div><strong>{item.airline}{item.flightNumber?' · '+item.flightNumber:''}</strong><small>{new Date(item.departureAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})} → {new Date(item.arrivalAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})} IST</small><small>{Math.floor(item.durationMinutes/60)} h {item.durationMinutes%60} min · {item.stops===0?'Nonstop':item.stops+' stop(s)'} · {item.cabin}{item.baggage?' · '+item.baggage:''}</small><small>Live fare for {query.adults} {query.adults==='1'?'adult':'adults'} · {result.data!.provider}</small></div><div><strong>{money(item.fare)}</strong>{item.modelEstimate!==null?<small>Model estimate {money(item.modelEstimate)} · estimate minus live fare {money(difference!)}</small>:<small>{item.modelUnavailableReason??'Model estimate unavailable for these inputs.'}</small>}{item.externalUrl&&<a href={item.externalUrl} target="_blank" rel="noopener noreferrer">View flights externally</a>}</div></li>;
-        })}</ul>}
-        <small>{result.data.availabilityNote}</small>
-      </>}
-    </>}
-  </section>;
-}
-
 function Home({config,query,change,submitted,submit,selected,select}:SelectionProps & {config:Config;query:Query;change:(value:Query)=>void;submitted:Query|null;submit:(value:Query)=>void}){
   const [weeks]=useState(()=>new Map<string,Fares>());
   const [weekAttempt,retryWeek]=useState(0);
@@ -124,7 +92,7 @@ function Home({config,query,change,submitted,submit,selected,select}:SelectionPr
   function row(option:Option,index:number){
     return <li key={option.optionId}><button aria-pressed={selected?.optionId===option.optionId} onClick={()=>select(option)}><OptionText option={option}/></button>{options.length>1 && (index===0?<small>Lowest estimate</small>:index===options.length-1?<small>Highest estimate</small>:null)}</li>;
   }
-  return <main className={s.dayMain}><HeroSlideshow><div className={s.heroText}><p className={s.heroEyebrow}>IARA · AIRFARE RESEARCH</p><h1>Find smarter flights.<br/>Understand better fares.</h1><p>Predict airfare, explore airline trends and make informed travel decisions.</p></div></HeroSlideshow>
+  return <main className={s.dayMain}><HeroSlideshow><div className={s.heroText}><p className={s.heroEyebrow}>IARA · AIRFARE RESEARCH</p><h1>Understand your fare.<br/>Plan with confidence.</h1><p>Explore historical fare estimates and learn how the model works.</p></div></HeroSlideshow>
     <div className={s.dayContent}><SearchCard query={query} config={config} change={change} submit={()=>submit(query)}/>
       <section className={s.nearby} aria-labelledby="nearby-title"><h2 id="nearby-title">Compare nearby dates</h2>
         <p>{submitted?'Lowest model estimate per departure date':'Estimate fares to compare departure dates for your journey.'}</p>
@@ -145,9 +113,7 @@ function Home({config,query,change,submitted,submit,selected,select}:SelectionPr
           {selected && <a href="/explain" onClick={()=>select(selected)}>Explain my fare</a>}
         </Card>)}
       </section>
-      {submitted&&<LiveFlightSearch query={submitted} config={config}/>}
       <div className={s.footer}>{modelName}<a href="/research#evaluation">How accurate are these estimates?</a></div>
-      <HomeInsights query={query} cities={config.cities} cabins={config.cabins}/>
     </div></main>;
 }
 

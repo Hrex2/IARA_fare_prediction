@@ -3,9 +3,9 @@ import {useDocumentVisible,usePrefersReducedMotion} from './hooks/useMotion';
 import s from './app.module.css';
 
 const slides=[
-  ['/hero-slot-1.svg','Aircraft at the gate'],
-  ['/hero-slot-2.svg','Aircraft climbing after takeoff'],
-  ['/hero-slot-3.svg','Aircraft approaching the runway']
+  ['/airplane.webp','Airplane above the clouds'],
+  ['/airplane-climb.png','Aircraft climbing after takeoff'],
+  ['/airplane-turn.png','Aircraft banking over the clouds']
 ] as const;
 
 export function HeroSlideshow({children}:{children:ReactNode}){
@@ -26,12 +26,9 @@ export function HeroSlideshow({children}:{children:ReactNode}){
     return ()=>observer.disconnect();
   },[]);
 
-  useEffect(()=>{
-    if(reduced)setIndex(0);
-  },[reduced]);
+  useEffect(()=>{if(reduced)setIndex(0);},[reduced]);
 
   useEffect(()=>{
-    if(reduced)return;
     const next=(index+1)%slides.length;
     const image=new Image();
     image.onload=()=>setReady(previous=>new Set(previous).add(next));
@@ -41,7 +38,7 @@ export function HeroSlideshow({children}:{children:ReactNode}){
     };
     image.src=slides[next][0];
     if(image.complete)image.decode().then(()=>setReady(previous=>new Set(previous).add(next))).catch(()=>{});
-  },[index,reduced]);
+  },[index]);
 
   useEffect(()=>{
     const next=(index+1)%slides.length;
@@ -53,8 +50,8 @@ export function HeroSlideshow({children}:{children:ReactNode}){
   const running=!reduced&&!paused&&visible&&inView;
   return <section ref={section} data-hero-slideshow className={s.hero} aria-label="IARA flight search">
     <div className={s.heroImages} aria-hidden="true">
-      {slides.map(([src,label],i)=><img key={src} src={src} alt="" data-active={index===i} data-running={index===i&&running} onLoad={()=>setReady(previous=>new Set(previous).add(i))} onError={()=>{setFailed(previous=>new Set(previous).add(i));setReady(previous=>new Set(previous).add(i));}}/>)}
-      <span>{failed.has(index)?'Image unavailable · ':''}{slides[index][1]} · labelled placeholder</span>
+      {slides.map(([src,label],i)=><img key={src} src={src} alt="" fetchPriority={i===0?'high':'auto'} data-active={index===i} data-running={index===i&&running} onLoad={()=>setReady(previous=>new Set(previous).add(i))} onError={()=>{setFailed(previous=>new Set(previous).add(i));setReady(previous=>new Set(previous).add(i));}}/>)}
+      <span>{failed.has(index)?'Image unavailable · ':''}{slides[index][1]}</span>
     </div>
     {children}
     {!reduced&&<button className={s.pauseSlide} type="button" aria-pressed={paused} onClick={()=>setPaused(value=>!value)}>{paused?'Resume slides':'Pause slides'}</button>}

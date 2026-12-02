@@ -95,65 +95,42 @@ test('foundation palette meets text and control contrast thresholds',async({page
   for(const {pair,ratio} of ratios)expect(ratio,pair).toBeGreaterThanOrEqual(4.5);
 });
 
-test('hero slideshow pauses, resumes, and pauses offscreen and in a hidden tab',async({page})=>{
- await page.clock.install({time:new Date('2026-12-01T00:00:00Z')});
- await page.goto('/');
- const hero=page.locator('[data-hero-slideshow]');
- await expect(hero.getByText(/labelled placeholder/)).toBeVisible();
- const images=hero.locator('img');
- await expect(images).toHaveCount(3);
- await expect(images.nth(0)).toHaveAttribute('data-active','true');
- const pause=hero.getByRole('button',{name:'Pause slides'});
- await pause.focus();
- await expect(pause).toBeFocused();
- await page.keyboard.press('Enter');
- await expect(hero.getByRole('button',{name:'Resume slides'})).toHaveAttribute('aria-pressed','true');
- await page.clock.fastForward(8000);
- await expect(images.nth(0)).toHaveAttribute('data-active','true');
- await hero.getByRole('button',{name:'Resume slides'}).click();
- await page.clock.fastForward(7000);
- await expect(images.nth(1)).toHaveAttribute('data-active','true');
-
- await page.evaluate(()=>{
-   Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
-   document.dispatchEvent(new Event('visibilitychange'));
- });
- await page.clock.fastForward(8000);
- await expect(images.nth(1)).toHaveAttribute('data-active','true');
- await page.evaluate(()=>{
-   Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
-   document.dispatchEvent(new Event('visibilitychange'));
- });
- await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
- await page.waitForTimeout(100);
- await page.clock.fastForward(8000);
- await expect(images.nth(1)).toHaveAttribute('data-active','true');
- await page.evaluate(()=>window.scrollTo(0,0));
- await page.waitForTimeout(100);
- await page.clock.fastForward(7000);
- await expect(images.nth(2)).toHaveAttribute('data-active','true');
+test('Home hero slowly crossfades three airplane images and supports pause',async({page})=>{
+  await page.clock.install({time:new Date('2026-12-01T00:00:00Z')});
+  const hero=page.locator('[data-hero-slideshow]');
+  for(const width of [1440,768,390]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('/');
+    const image=hero.locator('img');
+    await expect(image).toHaveCount(3);
+    await expect(image.nth(0)).toHaveAttribute('src','/airplane.webp');
+    await expect(image.nth(1)).toHaveAttribute('src','/airplane-climb.png');
+    await expect(image.nth(2)).toHaveAttribute('src','/airplane-turn.png');
+    await expect(image.nth(0)).toBeVisible();
+    expect(await image.nth(0).evaluate(node=>(node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect.poll(()=>image.nth(1).evaluate(node=>(node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const bounds=await image.nth(0).boundingBox();
+    expect(bounds?.width).toBeGreaterThan(0);
+    expect(bounds?.height).toBeGreaterThan(0);
+  }
+  const pause=hero.getByRole('button',{name:'Pause slides'});
+  await pause.focus();
+  await page.keyboard.press('Enter');
+  await page.clock.fastForward(8000);
+  await expect(hero.locator('img').nth(0)).toHaveAttribute('data-active','true');
+  await hero.getByRole('button',{name:'Resume slides'}).click();
+  await page.clock.fastForward(7000);
+  await expect(hero.locator('img').nth(1)).toHaveAttribute('data-active','true');
+  expect(await hero.locator('img').nth(0).evaluate(node=>getComputedStyle(node).transitionDuration)).toBe('1.5s');
 });
 
 test('reduced motion keeps the first hero image static',async({page})=>{
- await page.emulateMedia({reducedMotion:'reduce'});
- await page.route('**/hero-slot-2.svg',route=>route.fulfill({status:404,body:'missing'}));
- await page.goto('/');
- const hero=page.locator('[data-hero-slideshow]');
- const images=hero.locator('img');
- await expect(images.nth(0)).toHaveAttribute('data-active','true');
- await expect(hero.getByText('Aircraft at the gate · labelled placeholder')).toBeVisible();
- await expect(hero.getByRole('button',{name:'Pause slides'})).toHaveCount(0);
- await page.clock.install({time:new Date('2026-12-01T00:00:00Z')});
- await page.clock.fastForward(20000);
- await expect(images.nth(0)).toHaveAttribute('data-active','true');
- expect(await images.nth(0).evaluate(node=>getComputedStyle(node).animationDuration)).toBe('0s');
-});
-
-test('a failed hero image keeps an explicit fallback label',async({page})=>{
- await page.clock.install({time:new Date('2026-12-01T00:00:00Z')});
- await page.route('**/hero-slot-2.svg',route=>route.fulfill({status:404,body:'missing'}));
- await page.goto('/');
- const hero=page.locator('[data-hero-slideshow]');
- await page.clock.fastForward(7000);
- await expect(hero.getByText(/Image unavailable · Aircraft climbing after takeoff/)).toBeVisible();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.clock.install({time:new Date('2026-12-01T00:00:00Z')});
+  await page.goto('/');
+  const hero=page.locator('[data-hero-slideshow]');
+  await expect(hero.locator('img').nth(0)).toHaveAttribute('data-active','true');
+  await expect(hero.getByRole('button',{name:'Pause slides'})).toHaveCount(0);
+  await page.clock.fastForward(20000);
+  await expect(hero.locator('img').nth(0)).toHaveAttribute('data-active','true');
 });

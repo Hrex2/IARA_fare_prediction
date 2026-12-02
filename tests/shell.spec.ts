@@ -12,7 +12,7 @@ test('direct pages, legacy bookmarks, research preference and document 404',asyn
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Research',exact:true}).click();
   await expect(page).toHaveURL(/\/research\/paper$/);
   await page.goBack();
-  await expect(page.getByRole('heading',{name:'Find smarter flights. Understand better fares.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Understand your fare. Plan with confidence.'})).toBeVisible();
   const res=await page.goto('/missing/page');
   expect(res?.status()).toBe(404);
   await expect(page.getByRole('heading',{name:'Page not found'})).toBeVisible();

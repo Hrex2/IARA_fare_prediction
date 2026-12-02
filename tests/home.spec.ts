@@ -4,7 +4,7 @@ test('Home hero and search fit desktop, laptop, tablet and mobile widths',async(
   await page.goto('/');
   for(const width of [1440,1024,768,390]){
     await page.setViewportSize({width,height:900});
-    await expect(page.getByRole('heading',{name:'Find smarter flights. Understand better fares.'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Understand your fare. Plan with confidence.'})).toBeVisible();
     const bounds=await page.evaluate(()=>{
       const hero=document.querySelector('[data-hero-slideshow]')!.getBoundingClientRect();
       const form=document.querySelector('#fare-search')!.getBoundingClientRect();

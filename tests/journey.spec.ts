@@ -39,7 +39,7 @@ test('home, calendar and research remain usable on a narrow screen',async({page}
 test('desktop search supports current dates',async({page})=>{
   await page.setViewportSize({width:1366,height:900});
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:'Find smarter flights. Understand better fares.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Understand your fare. Plan with confidence.'})).toBeVisible();
   await page.getByRole('button',{name:'Estimate fares'}).click();
   await expect(page.getByText('Lowest estimate',{exact:true})).toBeVisible();
   await expect(page.getByText(/Historical reference options with no booking availability/)).toBeVisible();
@@ -58,7 +58,7 @@ test('Explore validates the draft and opens a current journey before estimation'
   await date.fill('2099-01-01');
   await explore.click();
   await expect(date).toBeFocused();
-  await expect(page.getByRole('heading',{name:'Find smarter flights. Understand better fares.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Understand your fare. Plan with confidence.'})).toBeVisible();
   await date.fill(valid);
   await page.getByRole('combobox',{name:'Flight class'}).selectOption('Business');
   await explore.click();
@@ -69,42 +69,13 @@ test('Explore validates the draft and opens a current journey before estimation'
   expect(target.searchParams.get('q')).toBe('Flights from Delhi to Mumbai on '+valid+' Business for 1 adult(s)');
 });
 
-test('live flight discovery stays explicitly unavailable without an approved provider',async({page})=>{
-  await page.goto('/');
-  await page.getByLabel('Adults').selectOption('2');
-  await page.getByRole('button',{name:'Estimate fares'}).click();
-  await expect(page.getByRole('heading',{name:'Live flight discovery'})).toBeVisible();
-  const pending=page.waitForRequest(request=>request.url().includes('/api/flights/search'));
-  await page.getByRole('button',{name:'Search live flights'}).click();
-  const request=await pending;
-  expect(request.method()).toBe('GET');
-  expect(new URL(request.url()).searchParams.get('adults')).toBe('2');
-  await expect(page.getByRole('alert')).toContainText('Live flight search unavailable.');
-  const external=page.getByRole('link',{name:'View flights externally'}).first();
-  const target=new URL((await external.getAttribute('href'))!);
-  expect(target.origin).toBe('https://www.google.com');
-  expect(target.searchParams.get('curr')).toBe('INR');
-  expect(target.searchParams.get('q')).toContain('for 2 adult(s)');
-  await expect(page.getByText(/You will leave IARA/)).toBeVisible();
-});
-
-test('live flight results distinguish a provider fare from the model estimate and show empty results',async({page})=>{
-  await page.route('**/api/flights/search*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
-    status:'available',provider:'Mock provider',checkedAt:'2026-12-01T12:00:00Z',availabilityNote:'External flight information can change.',
-    options:[{airline:'Indigo',flightNumber:'6E123',departureAt:'2026-12-10T08:00:00+05:30',arrivalAt:'2026-12-10T10:00:00+05:30',durationMinutes:120,stops:0,cabin:'Economy',baggage:'15 kg',fare:5200,currency:'INR',modelEstimate:5600,modelUnavailableReason:null,externalUrl:null}]
-  })}));
+test('Home keeps the removed promotional sections off the fare journey',async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:'Estimate fares'}).click();
-  await page.getByRole('button',{name:'Search live flights'}).click();
-  await expect(page.getByText('Live results from Mock provider')).toBeVisible();
-  await expect(page.getByText('Live fare for 1 adult · Mock provider')).toBeVisible();
-  await expect(page.getByText('Model estimate ₹5,600.00 · estimate minus live fare ₹400.00')).toBeVisible();
-  await page.unroute('**/api/flights/search*');
-  await page.route('**/api/flights/search*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
-    status:'available',provider:'Mock provider',checkedAt:'2026-12-01T12:00:00Z',availabilityNote:'External flight information can change.',options:[]
-  })}));
-  await page.getByRole('button',{name:'Search live flights'}).click();
-  await expect(page.getByText('No matching live flights were returned.')).toBeVisible();
+  await expect(page.getByText('Lowest estimate',{exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Live flight discovery'})).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Airline Insights'})).toHaveCount(0);
+  await expect(page.getByText('Audit',{exact:true})).toHaveCount(0);
 });
 
 test('random examples use the applied filter and partition', async ({page})=>{

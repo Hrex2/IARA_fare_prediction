@@ -181,15 +181,16 @@
 }
 
 .heroImages{position:absolute;inset:0;overflow:hidden;background:#dbeeff}
-.heroImages img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1);transition:opacity var(--dur-hero-fade) linear}
+.heroImages img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 47%;display:block;opacity:0;transform:scale(1);transition:opacity var(--dur-hero-fade) ease}
 .heroImages img[data-active=true]{opacity:1}
 .heroImages img[data-running=true]{animation:kenburns calc(var(--dur-hero-hold) + var(--dur-hero-fade)) linear both;animation-play-state:running}
 .heroImages img[data-active=true]:not([data-running=true]){animation-play-state:paused}
 .heroImages span{position:absolute;z-index:2;right:12px;bottom:12px;padding:6px 9px;border-radius:6px;background:#101e35;color:white;font-size:.75rem}
-.pauseSlide{position:absolute;z-index:3;right:16px;top:16px;min-height:44px;padding:8px 12px;border:1px solid white;border-radius:8px;background:#101e35;color:white}
 .heroText{position:relative;z-index:2;color:white}
 .heroText>p:last-child{color:white}
+.pauseSlide{position:absolute;z-index:3;right:16px;top:16px;min-height:44px;padding:8px 12px;border:1px solid white;border-radius:8px;background:#101e35;color:white}
 @keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.06)}}
+@media(max-width:50rem){.heroImages img{object-position:center 43%}}
 @media(prefers-reduced-motion:reduce){.heroImages img{animation:none;transition:none;opacity:0}.heroImages img[data-active=true]{opacity:1}}
 
 .insights{margin:32px 0 0;border-top:1px solid var(--border);padding-top:20px}
