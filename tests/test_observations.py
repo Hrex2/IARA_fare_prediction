@@ -26,6 +26,18 @@ def read(dataset="fixture", search_id=fixture.SEARCH_ID):
     return response.json()
 
 
+def test_migration_creates_missing_ephemeral_database_parent(tmp_path, monkeypatch):
+    path = tmp_path / "tmp" / "iara" / "observations.sqlite3"
+    monkeypatch.setenv("IARA_OBSERVATIONS_DB", str(path))
+    assert not path.parent.exists()
+
+    observations.migrate()
+
+    assert path.is_file()
+    with sqlite3.connect(path) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+
+
 def test_timeline_and_restart(database):
     def command(*args):
         subprocess.run([sys.executable, "-m", "backend.observations", *args],

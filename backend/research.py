@@ -40,7 +40,12 @@ def predict(frame):
 @lru_cache(maxsize=1)
 def catalog():
     columns = FEATURES + ["Date_of_journey", "Flight_code", "row_id"]
-    frames = [records(partition)[columns] for partition in ("validation", "calibration", "interpolation")]
+    frames = []
+    for partition in ("validation", "calibration", "interpolation"):
+        with ZipFile(ARCHIVE) as archive, archive.open(f"L7_{partition}.csv.gz") as member:
+            frame = pd.read_csv(member, compression="gzip", usecols=columns,
+                                keep_default_na=False, float_precision="round_trip")
+        frames.append(frame.loc[:, columns])
     return pd.concat(frames, ignore_index=True).drop_duplicates()
 
 
